@@ -1,0 +1,20 @@
+import {getStudentAcademicInformation as g,notificationsFor,staffFor} from './src/data/academic/studentClassification.js';
+import {CURRICULA} from './src/data/academic/curricula.js';
+const d=new Date('2026-12-19');let fail=0;
+const t=(label,pin,exp)=>{const r=g(pin,{date:d});const p=r.profile;const got=r.ok?`${p.batch}|${p.branchKey}|${p.regulation}|${p.yearLabel}|S${p.semester}|${r.subjects.length} subjects`:`ERR:${r.error.code}`;const ok=got===exp;if(!ok)fail++;console.log(ok?'PASS':'FAIL',label,pin,'=>',got,ok?'':`(expected ${exp})`)};
+t('T1','24005-CS-001','2024|CSE|C-24|Third Year|S5|10 subjects');
+t('T2','25005-CS-001','2025|CSE|C-24|Second Year|S3|10 subjects');
+t('T3','26005-CS-001','2026|CSE|C-26|First Year|S1|0 subjects');
+t('T3b lowercase+spaces','  26005-cs-001 ','2026|CSE|C-26|First Year|S1|0 subjects');
+t('T4 invalid','12345','ERR:FORMAT');t('T4 inner space','24005-CS -001','ERR:FORMAT');t('T4 empty','','ERR:EMPTY');
+t('T4 college','24006-CS-001','ERR:COLLEGE');t('T4 branch','24005-ZZ-001','ERR:BRANCH');
+t('T5 C-24 SCT','24005-SCT-001','ERR:UNSUPPORTED');
+t('T6 ECE (provisional code)','24005-EC-001','2024|ECE|C-24|Third Year|S5|10 subjects');
+t('T6 ME (provisional code)','25005-ME-001','2025|ME|C-24|Second Year|S3|10 subjects');
+t('SCT C-26 allowed','26005-SCT-001','2026|SCT|C-26|First Year|S1|0 subjects');
+const a=g('24005-CS-001',{date:d}).subjects.map(s=>s.code);if(a.some(c=>/^(EE|CE|ME|ES)-/.test(c)&&c!=='ME-416'))fail++,console.log('FAIL leak');
+console.log('Staff T1:',staffFor(g('24005-CS-001',{date:d}).profile).map(f=>f.id).join()||'-','| T6 ECE:',staffFor(g('24005-EC-001',{date:d}).profile).map(f=>f.id).join());
+console.log('Notices T3:',notificationsFor(g('26005-CS-001',{date:d}).profile).filter(n=>n.target).map(n=>n.id).join(),'| T1:',notificationsFor(g('24005-CS-001',{date:d}).profile).filter(n=>n.target).map(n=>n.id).join());
+for(const [b,c] of Object.entries(CURRICULA['C-24']))console.log(b,Object.entries(c.semesters).map(([s,r])=>s+':'+r.length).join(' '));
+console.log('Jul 2027 (even term) T1:',g('24005-CS-001',{date:new Date('2027-02-10')}).profile.semester);
+process.exit(fail?1:0)

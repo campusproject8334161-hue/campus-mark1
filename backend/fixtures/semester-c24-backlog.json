@@ -1,0 +1,92 @@
+[
+ {
+  "_synthetic": "SYNTHETIC: real response SHAPE and field names (from the captured SBTET responses), but a fake student and made-up marks. Not live data. Backlog (supplementary) shape: only the re-attempted subjects, Sem/ExamType null.",
+  "studentWiseReport": [
+   {
+    "Subject_Code": "SC-104",
+    "SubjectName": "General Engineering Chemistry",
+    "MID1_MARKS": "7",
+    "MID2_MARKS": "1",
+    "Internal_MARKS": "20",
+    "EndSemMarks": "22",
+    "HybridGrade": "D",
+    "SubjectTotal": "50",
+    "GradePoint": "4",
+    "Semester": "1SEM",
+    "Result": "P",
+    "MaxCredits": 2.5,
+    "CreditsGained": "3.00",
+    "SemId": "1",
+    "TotalGradePoints": "12.00"
+   },
+   {
+    "Subject_Code": "CS-106",
+    "SubjectName": "Basic Electrical & Electronics Engineering",
+    "MID1_MARKS": "8",
+    "MID2_MARKS": "1",
+    "Internal_MARKS": "16",
+    "EndSemMarks": "2.5",
+    "HybridGrade": "F",
+    "SubjectTotal": "28",
+    "GradePoint": "0",
+    "Semester": "1SEM",
+    "Result": "F",
+    "MaxCredits": 2.5,
+    "CreditsGained": "0.00",
+    "SemId": "1",
+    "TotalGradePoints": "0.00"
+   }
+  ],
+  "studentInfo": [
+   {
+    "Pin": "24005-CS-002",
+    "StudentName": "TEST BACKLOG STUDENT",
+    "BranchName": "COMPUTER SCIENCE AND ENGINEERING",
+    "BranchCode": "CS",
+    "Sem": null,
+    "CollegeCode": "005",
+    "CollegeName": "GOVT POLYTECHNIC,NIZAMABAD",
+    "ExamType": null,
+    "ExamMonthYear": null
+   }
+  ],
+  "branchSubjectGradeInfo": [
+   {
+    "Subject_Code": "SC-104",
+    "SubjectName": "General Engineering Chemistry",
+    "APlusGrade": ">=81.00",
+    "AGrade": ">=76.00 and <81.00",
+    "BPlusGrade": ">=70.00 and <76.00",
+    "BGrade": ">=60.00 and <70.00",
+    "CPlusGrade": ">=50.00 and <60.00",
+    "CGrade": ">=40.00 and <50.00",
+    "DGrade": ">=35.00 and <40.00",
+    "TopperMarks": "40",
+    "Credits": 0.0
+   }
+  ],
+  "studentSGPACGPAInfo": null,
+  "studentActvities": null,
+  "studentSubjectTotal": null,
+  "CumulativeGradeInfo": null,
+  "C18suppleGradeInfo": [
+   {
+    "TotalCredits": "5.00",
+    "CreditsGained": "6.00",
+    "Result": "Promoted",
+    "AcadamicYear": "DEC-2025-SUPPLY",
+    "CumulativeCreditsGained": 86.0
+   }
+  ],
+  "C18SemInfo": [
+   {
+    "SemId": 1,
+    "Semester": "1SEM"
+   },
+   {
+    "SemId": 2,
+    "Semester": "2SEM"
+   }
+  ]
+ }
+]

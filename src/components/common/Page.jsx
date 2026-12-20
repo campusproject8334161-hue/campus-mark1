@@ -1,0 +1,4 @@
+import { motion } from 'framer-motion';import { Link } from 'react-router-dom';
+export const Fade=({children,className=''})=><motion.div initial={{opacity:0,y:12}} animate={{opacity:1,y:0}} transition={{duration:.35}} className={className}>{children}</motion.div>;
+export const Img=({src,alt,className=''})=><img src={src} alt={alt} loading="lazy" onError={e=>{e.currentTarget.style.visibility='hidden'}} className={`bg-gradient-to-br from-navy/20 to-brand/20 object-cover ${className}`}/>;
+export const Hero=({title,crumb})=><section className="bg-gradient-to-br from-navy to-brand text-white"><div className="wrap py-12 sm:py-16"><nav aria-label="Breadcrumb" className="text-sm text-blue-100"><Link to="/" className="hover:underline">Home</Link> / {crumb||title}</nav><h1 className="mt-2 text-3xl font-bold sm:text-4xl">{title}</h1></div></section>;

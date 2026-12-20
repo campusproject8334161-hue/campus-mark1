@@ -1,0 +1,19 @@
+[
+ {
+  "_synthetic": "SYNTHETIC: real response SHAPE and field names (from the captured SBTET responses), but a fake student and made-up marks. Not live data. Mid-2 not yet published: empty list, valid studentInfo.",
+  "studentWiseReport": [],
+  "studentInfo": [
+   {
+    "Pin": "26005-SCT-001",
+    "StudentName": "TEST STUDENT SCT",
+    "BranchName": "Semiconductor Technology",
+    "BranchCode": "SCT",
+    "Sem": "1YR",
+    "CollegeCode": "005",
+    "CollegeName": "GOVT POLYTECHNIC,NIZAMABAD",
+    "ExamType": "Mid-2",
+    "ExamMonthYear": null
+   }
+  ]
+ }
+]

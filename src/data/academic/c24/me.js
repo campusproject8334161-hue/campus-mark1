@@ -1,0 +1,8 @@
+import {semester,sem1,sem2,training,HU310,HU410,M3,M4} from './common.js';
+export default {title:'Diploma in Mechanical Engineering (C-24)',semesters:{
+1:sem1([['ME-105','Workshop Technology'],['ME-106','Engineering Mechanics']],['ME-108','Work shop practise'],false),
+2:sem2(['ME-206','Manufacturing Technology'],['ME-208','CAD Lab']),
+3:semester([M3,['ME-302','Strength of Materials'],['ME-303','Thermodynamics'],['ME-304','Fluid Mechanics & Hydraulic Machinery'],['ME-305','Engineering Materials'],['ME-306','Additive and advanced manufacturing process']],[['ME-307','Machine Drawing'],['ME-308','Material Testing & Hydraulic machines lab'],['ME-309','Advanced Manufacturing lab'],HU310]),
+4:semester([M4,['ME-402','Design of Machine Elements'],['ME-403','Thermal Engineering'],['ME-404','Industrial Engineering, Estimation & Costing'],['ME-405','Green Energy sources'],['EE-416','Basic Electrical & Electronics Engineering']],[['EE-417','Basic Electrical & Electronics Engineering Lab'],['ME-408','Computer assisted Production Drawing'],['ME-409','Thermal Engineering lab'],HU410]),
+5:semester([['ME-501','IME & Startups'],['ME-502','Refrigeration and Air-Conditioning'],['ME-503','Computer Aided Design & Manufacturing'],['ME-504','Fluid Power Systems & control system'],['AU-515A / EE-505B','Automobile engg / Electric vehicles',1],['ME-506A/ME-506B','Introduction to Artificial Intelligence / Mechatronics',1]],[['ME-507','Manufacturing Automation Lab'],['ME-508','A) Metrology Lab B) Pneumatics Lab'],['ME-509','Refrigeration and Air-Conditioning Lab'],['ME-510','Project Work']],true),
+6:training('601')}};

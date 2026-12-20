@@ -1,0 +1,88 @@
+[
+  {
+    "_synthetic": "SYNTHETIC: real response SHAPE and field names (from the captured SBTET Mid1 responses), but a fake student and made-up marks. Not live data.",
+    "studentWiseReport": [
+      {
+        "Subject_Code": "HU-101",
+        "SubjectName": "Basic English",
+        "MID1_MARKS": "16",
+        "MID2_MARKS": null,
+        "Internal_MARKS": null,
+        "EndSemMarks": null,
+        "HybridGrade": null,
+        "SubjectTotal": null,
+        "GradePoint": null,
+        "Semester": null,
+        "Result": null,
+        "MaxCredits": 0.0,
+        "CreditsGained": null,
+        "SemId": null,
+        "TotalGradePoints": null
+      },
+      {
+        "Subject_Code": "SC-102",
+        "SubjectName": "Basic Engineering Mathematics",
+        "MID1_MARKS": "16.5",
+        "MID2_MARKS": null,
+        "Internal_MARKS": null,
+        "EndSemMarks": null,
+        "HybridGrade": null,
+        "SubjectTotal": null,
+        "GradePoint": null,
+        "Semester": null,
+        "Result": null,
+        "MaxCredits": 0.0,
+        "CreditsGained": null,
+        "SemId": null,
+        "TotalGradePoints": null
+      },
+      {
+        "Subject_Code": "SC-103",
+        "SubjectName": "Basic Physics",
+        "MID1_MARKS": null,
+        "MID2_MARKS": null,
+        "Internal_MARKS": null,
+        "EndSemMarks": null,
+        "HybridGrade": null,
+        "SubjectTotal": null,
+        "GradePoint": null,
+        "Semester": null,
+        "Result": null,
+        "MaxCredits": 0.0,
+        "CreditsGained": null,
+        "SemId": null,
+        "TotalGradePoints": null
+      },
+      {
+        "Subject_Code": "SC-104",
+        "SubjectName": "General Engineering Chemistry",
+        "MID1_MARKS": "0",
+        "MID2_MARKS": null,
+        "Internal_MARKS": null,
+        "EndSemMarks": null,
+        "HybridGrade": null,
+        "SubjectTotal": null,
+        "GradePoint": null,
+        "Semester": null,
+        "Result": null,
+        "MaxCredits": 0.0,
+        "CreditsGained": null,
+        "SemId": null,
+        "TotalGradePoints": null
+      }
+    ],
+    "studentInfo": [
+      {
+        "Pin": "24005-CS-033",
+        "StudentName": "TEST STUDENT ONE ",
+        "BranchName": "COMPUTER SCIENCE AND ENGINEERING",
+        "BranchCode": "CS",
+        "Sem": "1SEM",
+        "CollegeCode": "005",
+        "CollegeName": "GOVT POLYTECHNIC,NIZAMABAD",
+        "ExamType": "Mid-1",
+        "ExamMonthYear": "SEP-2024-C24"
+      }
+    ]
+  }
+]

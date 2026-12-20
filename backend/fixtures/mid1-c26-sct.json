@@ -1,0 +1,71 @@
+[
+  {
+    "_synthetic": "SYNTHETIC: real response SHAPE and field names (from the captured SBTET Mid1 responses), but a fake student and made-up marks. Not live data.",
+    "studentWiseReport": [
+      {
+        "Subject_Code": "HU-101",
+        "SubjectName": "English",
+        "MID1_MARKS": "17",
+        "MID2_MARKS": null,
+        "Internal_MARKS": null,
+        "EndSemMarks": null,
+        "HybridGrade": null,
+        "SubjectTotal": null,
+        "GradePoint": null,
+        "Semester": null,
+        "Result": null,
+        "MaxCredits": 0.0,
+        "CreditsGained": null,
+        "SemId": null,
+        "TotalGradePoints": null
+      },
+      {
+        "Subject_Code": "SC-102",
+        "SubjectName": "Engineering Mathematics",
+        "MID1_MARKS": "16",
+        "MID2_MARKS": null,
+        "Internal_MARKS": null,
+        "EndSemMarks": null,
+        "HybridGrade": null,
+        "SubjectTotal": null,
+        "GradePoint": null,
+        "Semester": null,
+        "Result": null,
+        "MaxCredits": 0.0,
+        "CreditsGained": null,
+        "SemId": null,
+        "TotalGradePoints": null
+      },
+      {
+        "Subject_Code": "EC-105",
+        "SubjectName": "Basic Electronics",
+        "MID1_MARKS": null,
+        "MID2_MARKS": null,
+        "Internal_MARKS": null,
+        "EndSemMarks": null,
+        "HybridGrade": null,
+        "SubjectTotal": null,
+        "GradePoint": null,
+        "Semester": null,
+        "Result": null,
+        "MaxCredits": 0.0,
+        "CreditsGained": null,
+        "SemId": null,
+        "TotalGradePoints": null
+      }
+    ],
+    "studentInfo": [
+      {
+        "Pin": "26005-SCT-001",
+        "StudentName": "TEST STUDENT TWO",
+        "BranchName": "Semiconductor Technology",
+        "BranchCode": "SCT",
+        "Sem": "1YR",
+        "CollegeCode": "005",
+        "CollegeName": "GOVT POLYTECHNIC,NIZAMABAD",
+        "ExamType": "Mid-1",
+        "ExamMonthYear": "SEP-2026"
+      }
+    ]
+  }
+]

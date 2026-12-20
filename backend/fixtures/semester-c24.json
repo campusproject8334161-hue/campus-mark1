@@ -1,0 +1,135 @@
+[
+ {
+  "_synthetic": "SYNTHETIC: real response SHAPE and field names (from the captured SBTET responses), but a fake student and made-up marks. Not live data.",
+  "studentWiseReport": [
+   {
+    "Subject_Code": "HU-101",
+    "SubjectName": "Basic English",
+    "MID1_MARKS": "16",
+    "MID2_MARKS": "13",
+    "Internal_MARKS": "20",
+    "EndSemMarks": "24",
+    "HybridGrade": "B+",
+    "SubjectTotal": "73",
+    "GradePoint": "8",
+    "Semester": "1SEM",
+    "Result": "P",
+    "MaxCredits": 2.5,
+    "CreditsGained": "2.50",
+    "SemId": null,
+    "TotalGradePoints": "20.00"
+   },
+   {
+    "Subject_Code": "SC-102",
+    "SubjectName": "Basic Engineering Mathematics",
+    "MID1_MARKS": "16.5",
+    "MID2_MARKS": "7.5",
+    "Internal_MARKS": "19",
+    "EndSemMarks": "25",
+    "HybridGrade": "A",
+    "SubjectTotal": "68",
+    "GradePoint": "9",
+    "Semester": "1SEM",
+    "Result": "P",
+    "MaxCredits": 2.5,
+    "CreditsGained": "2.50",
+    "SemId": null,
+    "TotalGradePoints": "22.50"
+   },
+   {
+    "Subject_Code": "SC-104",
+    "SubjectName": "General Engineering Chemistry",
+    "MID1_MARKS": null,
+    "MID2_MARKS": "8",
+    "Internal_MARKS": "19",
+    "EndSemMarks": "15",
+    "HybridGrade": "C+",
+    "SubjectTotal": "43",
+    "GradePoint": "6",
+    "Semester": "1SEM",
+    "Result": "P",
+    "MaxCredits": 2.5,
+    "CreditsGained": "2.50",
+    "SemId": null,
+    "TotalGradePoints": "15.00"
+   }
+  ],
+  "studentInfo": [
+   {
+    "Pin": "24005-CS-001",
+    "StudentName": "TEST STUDENT",
+    "BranchName": "COMPUTER SCIENCE AND ENGINEERING",
+    "BranchCode": "CS",
+    "Sem": "1SEM",
+    "CollegeCode": "005",
+    "CollegeName": "GOVT POLYTECHNIC,NIZAMABAD",
+    "ExamType": "Semester",
+    "ExamMonthYear": null
+   }
+  ],
+  "branchSubjectGradeInfo": [
+   {
+    "Subject_Code": "HU-101",
+    "SubjectName": "Basic English",
+    "APlusGrade": ">=81.00",
+    "AGrade": ">=76.00 and <81.00",
+    "BPlusGrade": ">=70.00 and <76.00",
+    "BGrade": ">=60.00 and <70.00",
+    "CPlusGrade": ">=50.00 and <60.00",
+    "CGrade": ">=40.00 and <50.00",
+    "DGrade": ">=35.00 and <40.00",
+    "TopperMarks": "40",
+    "Credits": 0.0
+   },
+   {
+    "Subject_Code": "SC-102",
+    "SubjectName": "Basic Engineering Mathematics",
+    "APlusGrade": ">=81.00",
+    "AGrade": ">=76.00 and <81.00",
+    "BPlusGrade": ">=70.00 and <76.00",
+    "BGrade": ">=60.00 and <70.00",
+    "CPlusGrade": ">=50.00 and <60.00",
+    "CGrade": ">=40.00 and <50.00",
+    "DGrade": ">=35.00 and <40.00",
+    "TopperMarks": "40",
+    "Credits": 0.0
+   }
+  ],
+  "studentSGPACGPAInfo": [
+   {
+    "SGPA": 8.13,
+    "CGPA": 8.13,
+    "SgpaTotalPoints": 162.5,
+    "SgpaTotalCredits": 20.0,
+    "CgpaTotalPoints": 162.5,
+    "CgpaTotalCredits": 20.0
+   }
+  ],
+  "studentActvities": [
+   {
+    "SubjectName": "Rubrics",
+    "CreditsGained": 2.5,
+    "HybridGrade": "P",
+    "MaxCredits": 2.5
+   }
+  ],
+  "studentSubjectTotal": [
+   {
+    "TotalCredits": 20.0,
+    "TotalCreditsEarned": 20.0,
+    "TotalSubjects": 726.0,
+    "Result": "Pass",
+    "AcadamicYear": "C24-DEC-2024"
+   }
+  ],
+  "CumulativeGradeInfo": [
+   {
+    "CumulativeMaxCredits": 20.0,
+    "CumulativeCreditsGained": 20.0,
+    "CumulativeGradePointsGained": 162.5
+   }
+  ],
+  "C18suppleGradeInfo": null,
+  "C18SemInfo": null
+ }
+]
