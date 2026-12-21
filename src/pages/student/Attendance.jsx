@@ -3,7 +3,7 @@ import { motion } from 'framer-motion';
 import { AlertTriangle, CheckCircle2, RefreshCw, WifiOff } from 'lucide-react';
 import { useStudent } from '../../context/StudentContext';
 import { useAttendance } from '../../hooks/useAttendance';
-import { MIN_ATTENDANCE, attendanceForecast, formatPercent, formatUpdated } from '../../data/academic/attendance';
+import { MIN_ATTENDANCE, attendanceForecast, formatPercent, formatUpdated, pickDefaultMonth } from '../../data/academic/attendance';
 import { ContextBar } from './Dashboard';
 
 const WEEK = ['S', 'M', 'T', 'W', 'T', 'F', 'S'];
@@ -74,7 +74,8 @@ export default function Attendance() {
   if (status === 'loading') return <><Head p={p} /><Skeleton /></>;
   if (status === 'error') return <><Head p={p} /><ErrorBox error={error} onRetry={reload} /></>;
 
-  const { student, summary, months } = data, m = months.find(x => x.key === sel) || months[months.length - 1];
+  // `sel` is only the month the student clicked. Until then (and whenever that month is not in freshly loaded data) the calendar opens on the current month, else the closest one.
+  const { student, summary, months } = data, m = months.find(x => x.key === sel) || pickDefaultMonth(months);
   const upd = formatUpdated(summary.updatedAt);
   return <>
     <Head p={p} sub={`Source: TS SBTET${upd ? ` · last updated ${upd}` : ''}${student.name ? ` · ${student.name}` : ''}${student.attendeeId ? ` (${student.attendeeId})` : ''}`} />

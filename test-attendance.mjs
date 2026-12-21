@@ -1,5 +1,5 @@
 // Attendance integration tests: pure logic + API service with a mocked fetch. Run: node test-attendance.mjs
-import { normalizeAttendance, attendanceForecast, statusKind, formatPercent } from './src/data/academic/attendance.js';
+import { normalizeAttendance, attendanceForecast, statusKind, formatPercent, pickDefaultMonth } from './src/data/academic/attendance.js';
 import { fetchAttendance, AttendanceError } from './src/services/attendanceApi.js';
 
 let fail = 0;
@@ -27,6 +27,18 @@ t('N7 percentage fallback computed', normalizeAttendance({ summary: { NumberOfDa
 t('N8 bad day rows skipped', normalizeAttendance({ summary: {}, days: [{ Status: 'P' }] }).months.length === 0);
 t('N9 statusKind', statusKind(' p ') === 'present' && statusKind('a') === 'absent' && statusKind(null) === 'other');
 t('N10 formatPercent', formatPercent(75) === '75%' && formatPercent(72.7333) === '72.73%' && formatPercent(null) === '—');
+
+// --- default month (current month, else closest, else first); `now` is fixed so the tests never depend on today's date
+const mk = (y, mo) => ({ key: `${y}-${String(mo).padStart(2, '0')}`, year: y, monthNo: mo });
+t('M1 current month is chosen when it exists (not simply the last one)', pickDefaultMonth([mk(2026, 10), mk(2026, 11), mk(2026, 12), mk(2027, 4)], new Date(2026, 10, 15)).key === '2026-11');
+t('M2 same month number in another year is not confused with the current one', pickDefaultMonth([mk(2025, 12), mk(2026, 12), mk(2027, 12)], new Date(2026, 11, 21)).key === '2026-12');
+t('M3 current month missing => closest month', pickDefaultMonth([mk(2026, 8), mk(2026, 9), mk(2027, 4)], new Date(2026, 11, 21)).key === '2026-09');
+t('M4 equally close months => the earlier one', pickDefaultMonth([mk(2026, 11), mk(2027, 1)], new Date(2026, 11, 21)).key === '2026-11');
+t('M5 empty / missing list => null, no error', pickDefaultMonth([]) === null && pickDefaultMonth(undefined) === null && pickDefaultMonth(null) === null);
+t('M6 entries without year / month => falls back to the first month', pickDefaultMonth([{ key: 'a' }, { key: 'b' }], new Date(2026, 11, 21)).key === 'a');
+t('M7 a single month is always chosen', pickDefaultMonth([mk(2030, 1)], new Date(2026, 11, 21)).key === '2030-01');
+t('M8 works on real normalised months', pickDefaultMonth(n.months, new Date(2026, 11, 3)).key === '2026-12' && pickDefaultMonth(n.months, new Date(2026, 10, 30)).key === '2026-11');
+t('M9 new data => default recalculated (old month gone, new months present)', pickDefaultMonth([mk(2027, 1), mk(2027, 2)], new Date(2026, 11, 21)).key === '2027-01');
 
 // --- forecast (75% rule)
 t('F1 short: 16/22 needs 2 more', JSON.stringify(attendanceForecast(16, 22)) === '{"state":"short","mustAttend":2}', JSON.stringify(attendanceForecast(16, 22)));

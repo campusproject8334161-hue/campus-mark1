@@ -1,10 +1,11 @@
 import { useRef, useState } from 'react';
-import { AlertTriangle, ExternalLink, RefreshCw, WifiOff } from 'lucide-react';
+import { AlertTriangle, Download, ExternalLink, RefreshCw, WifiOff } from 'lucide-react';
 import { useStudent } from '../../context/StudentContext';
 import { useResults } from '../../hooks/useResults';
 import { parseStudentPIN } from '../../data/academic/studentClassification';
 import { EXAMS, EXAM_MONTH_YEARS, PASS_TYPES, SBTET_SCHEMES, cellText, cellTone, examByKey, schemeByKey, schemeKeyFor } from '../../data/academic/results';
 import { ContextBar } from './Dashboard';
+import MarksCard, { printMarksCard } from './MarksCard';
 
 const SBTET_SITE = 'https://www.sbtet.telangana.gov.in/';
 const ALIGN = { left: 'text-left', center: 'text-center', right: 'text-right' }; // literal classes so Tailwind keeps them
@@ -162,7 +163,14 @@ export default function Results() {
       {!submitted ? <p className="text-sm text-mute">{hint}</p>
         : r.status === 'loading' ? <Skeleton />
         : r.status === 'error' ? <Problem error={r.error} label={label} semester={isCons ? '' : semester} onRetry={r.reload} />
-        : r.status === 'ready' ? (r.data.semesters ? <Consolidated d={r.data} /> : <Sheet d={r.data} label={r.data.exam ?? label} />) : null}
+        : r.status === 'ready' ? <>
+          <div className="mb-3 flex flex-wrap items-center justify-end gap-3">
+            <p className="text-xs text-mute">Opens your browser’s print dialog: choose “Save as PDF”.</p>
+            <button type="button" onClick={printMarksCard} className="btn-primary"><Download size={16} aria-hidden="true" />Download PDF</button>
+          </div>
+          {r.data.semesters ? <Consolidated d={r.data} /> : <Sheet d={r.data} label={r.data.exam ?? label} />}
+          <MarksCard d={r.data} />
+        </> : null}
     </div>
   </>;
 }

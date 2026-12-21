@@ -1,13 +1,22 @@
 // ILLUSTRATIVE PLACEHOLDER DATA — not verified official college information.
+import { BRANCHES } from './academic/branches.js';
 export const college={name:'Government Polytechnic Nizamabad',loc:'Nizamabad, Telangana',phone:'+91 00000 00000',email:'office@example.edu'};
-export const nav=[['Home','/'],['About','/about'],['Departments','/departments'],['Academics','/academics'],['Faculty','/faculty'],['Events','/events'],['Infrastructure','/infrastructure'],['Admissions','/admissions'],['Achievements','/achievements'],['Alumni','/alumni'],['Research','/research'],['Contact','/contact']];
-export const stats=[['1200+','Students'],['50+','Faculty Members'],['6','Departments'],['25+','Years of Excellence']];
+// Public top menu. `nav` is the main bar, `navMore` is the "More" dropdown; each page appears once. Faculty (/faculty) is deliberately in neither: its route still
+// works and it stays linked from the footer quick links below.
+export const nav=[['Home','/'],['Departments','/departments'],['Academics','/academics'],['Events','/events'],['Infrastructure','/infrastructure'],['Admissions','/admissions'],['Achievements','/achievements']];
+export const navMore=[['About','/about'],['Alumni','/alumni'],['Research','/research'],['Contact','/contact']];
+export const quickLinks=[['About','/about'],['Departments','/departments'],['Academics','/academics'],['Faculty','/faculty'],['Events','/events']];
+export const ESTABLISHED_YEAR=1959; // Government Polytechnic Nizamabad was established in 1959 (confirmed by the project owner).
 export const departments=[
 ['Computer Engineering','Programming, networks, databases and software development.'],
 ['Electronics Engineering','Circuits, embedded systems and communication technology.'],
 ['Electrical Engineering','Power systems, machines and electrical safety.'],
 ['Mechanical Engineering','Design, manufacturing, thermal and workshop practice.'],
-['Civil Engineering','Surveying, structures, materials and construction.']].map(([name,desc])=>({name,desc}));
+['Civil Engineering','Surveying, structures, materials and construction.'],
+[BRANCHES.SCT.name,'Semiconductor devices, electronics fundamentals and chip technology.'],
+[BRANCHES.ES.name,'Embedded hardware, microcontrollers and firmware development.']].map(([name,desc])=>({name,desc}));
+// Homepage statistics. Departments is counted from the list above and Years of Excellence from the establishment year, so neither needs editing again.
+export const stats=[['1200+','Students'],['50+','Faculty Members'],[String(departments.length),'Departments'],[`${new Date().getFullYear()-ESTABLISHED_YEAR}+`,'Years of Excellence']];
 const pic=(i)=>`https://picsum.photos/seed/gpn${i}/800/500`;
 export {pic};
 export const notifications=[

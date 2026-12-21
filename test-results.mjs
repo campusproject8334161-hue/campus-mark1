@@ -1,5 +1,5 @@
 // Results + profile-name logic. All data below is TEST-ONLY fixture data; none of it ships in the app. Run: node test-results.mjs
-import { PASS_TYPES, EXAMS, EXAM_MONTH_YEARS, SBTET_SCHEMES, validateResultRequest, normalizeResultSheet, normalizeConsolidated, cellText, cellTone, schemeKeyFor, semesterFor } from './src/data/academic/results.js';
+import { PASS_TYPES, EXAMS, EXAM_MONTH_YEARS, SBTET_SCHEMES, validateResultRequest, normalizeResultSheet, normalizeConsolidated, buildMarksCard, cellText, cellTone, schemeKeyFor, semesterFor } from './src/data/academic/results.js';
 import { fetchResults, fetchConsolidated, ResultsError } from './src/services/resultsApi.js';
 import { getStudentName, sbtetMismatches, normalizeAttendance } from './src/data/academic/attendance.js';
 let fail = 0; const t = (n, ok, x = '') => { console.log(`${ok ? 'PASS' : 'FAIL'} ${n} ${x}`); if (!ok) fail++; };
@@ -91,5 +91,27 @@ t('P4 mismatches reported (branch, college, scheme, semester)', m.length === 4, 
 const sct = normalizeAttendance({ summary: { Pin: '26005-SCT-001', BranchCode: 'SCT', Scheme: 'C26', semid: 1 }, days: [] });
 t('P5 SCT: three-letter branch from SBTET matches the PIN', sbtetMismatches({ branchCode: 'SCT', collegeCode: '005', regulation: 'C-26', semester: 1 }, sct.student).length === 0);
 
+
+// --- printable marks card (pure model: it only rearranges what the API returned, and never invents anything)
+const SEMSHEET = normalizeResultSheet({ pin: PIN, scheme: 'C-24', semester: '1SEM', exam: 'Semester Examination', studentName: 'TEST STUDENT', passType: 'regular', examMonthYear: 'C24-DEC-2024',
+  info: [{ label: 'PIN', value: PIN }, { label: 'Student Name', value: 'TEST STUDENT' }, { label: 'Branch Name', value: 'COMPUTER SCIENCE AND ENGINEERING (CS)' }, { label: 'College Name', value: 'GOVT POLYTECHNIC,NIZAMABAD' }, { label: 'Semester', value: '1SEM' }, { label: 'Examination', value: 'Semester' }],
+  otherDetails: [{ label: 'College Code', value: '005' }, { label: 'SGPA Total Points', value: 162.5 }, { label: 'SGPA Total Credits', value: 20 }, { label: 'Total Credits', value: 20 }, { label: 'Total Credits Earned', value: 20 }],
+  summary: [{ label: 'SGPA', value: 8.13 }, { label: 'CGPA', value: 8.13 }, { label: 'Result', value: 'Pass' }],
+  columns: [{ key: 'Subject_Code', label: 'Subject Code' }, { key: 'SubjectName', label: 'Subject Name' }, { key: 'MID1_MARKS', label: 'Mid-1 Marks' }, { key: 'HybridGrade', label: 'Hybrid Grade' }, { key: 'Semester', label: 'Semester' }, { key: 'Result', label: 'Result' }, { key: 'MaxCredits', label: 'Max Credits' }],
+  rows: [{ Subject_Code: 'HU-101', SubjectName: 'Basic English', MID1_MARKS: '16', HybridGrade: 'B+', Semester: '1SEM', Result: 'P', MaxCredits: 2.5 }, { Subject_Code: 'SC-104', SubjectName: 'Chemistry', MID1_MARKS: null, HybridGrade: 'C+', Semester: '1SEM', Result: 'P', MaxCredits: 2.5 }] });
+const mc = buildMarksCard(SEMSHEET), mcf = Object.fromEntries(mc.fields);
+t('K1 title and green subtitle (MARKS CARD + exam month year)', mc.title === 'STATE BOARD OF TECHNICAL EDUCATION AND TRAINING TELANGANA' && mc.subtitle === 'MARKS CARD C24-DEC-2024');
+t('K2 student information: the 8 fields, straight from the API response', JSON.stringify(mc.fields.map(f => f[0])) === JSON.stringify(['PIN', 'NAME', 'BRANCH', 'SEM', 'EXAM MONTH YEAR', 'EXAM', 'COLLEGE CODE', 'COLLEGE NAME']) && mcf.PIN === PIN && mcf.NAME === 'TEST STUDENT' && mcf.BRANCH === 'COMPUTER SCIENCE AND ENGINEERING (CS)' && mcf.SEM === '1SEM' && mcf['EXAM MONTH YEAR'] === 'C24-DEC-2024' && mcf.EXAM === 'Semester Examination' && mcf['COLLEGE CODE'] === '005' && mcf['COLLEGE NAME'] === 'GOVT POLYTECHNIC,NIZAMABAD');
+t('K3 marks columns: standard card order and headings, only what the API sent, redundant Semester column dropped, other API columns kept', mc.columns.map(c => c.label).join('|') === 'SUBJECT CODE|SUBJECT NAME|COURSE CREDITS|MID SEM1 (20)|GRADE|RESULT');
+t('K4 footer: Semester Total, Course Total, SGPA, Result from the returned totals', JSON.stringify(mc.footer) === JSON.stringify([['SEMESTER TOTAL', 'Credits: 20 · Grade points: 162.5'], ['COURSE TOTAL', 'Credits: 20 · Credits earned: 20'], ['SGPA', '8.13'], ['RESULT', 'Pass']]));
+t('K5 rows are the API rows untouched (a null mark stays null, never 0)', mc.rows === SEMSHEET.rows && mc.rows[1].MID1_MARKS === null && mc.semesters === null);
+const MIDSHEET = normalizeResultSheet({ pin: PIN, scheme: 'C-24', semester: '1SEM', exam: 'Mid-1', studentName: 'TEST STUDENT', info: [{ label: 'PIN', value: PIN }], otherDetails: [], summary: [], columns: [{ key: 'Subject_Code', label: 'Subject Code' }, { key: 'MID1_MARKS', label: 'Mid-1 Marks' }], rows: [{ Subject_Code: 'HU-101', MID1_MARKS: '16' }] });
+const mm = buildMarksCard(MIDSHEET), mmf = Object.fromEntries(mm.fields);
+t('K6 Mid sheet: no totals => footer omitted; fields SBTET did not send print as a dash (nothing invented)', mm.footer === null && mm.subtitle === 'MARKS CARD' && mmf['COLLEGE CODE'] === '—' && mmf['COLLEGE NAME'] === '—' && mmf.BRANCH === '—' && mmf.EXAM === 'Mid-1' && mm.columns.map(c => c.key).join() === 'Subject_Code,MID1_MARKS');
+const mz = buildMarksCard({ ...SEMSHEET, summary: [{ label: 'SGPA', value: 0 }, { label: 'Result', value: 'Fail' }], otherDetails: [] });
+t('K7 missing totals print as a dash, a real 0 SGPA stays 0, Fail is shown as returned', mz.footer[0][1] === 'Credits: — · Grade points: —' && mz.footer[2][1] === '0' && mz.footer[3][1] === 'Fail');
+const mcc = buildMarksCard(nc), mccf = Object.fromEntries(mcc.fields);
+t('K8 consolidated: own header, overall summary, one block per semester with its totals note', mcc.subtitle === 'CONSOLIDATED MARKS CARD' && mccf.PIN === PIN && mccf.NAME === 'TEST STUDENT' && mccf.BRANCH === '—' && JSON.stringify(mcc.footer) === JSON.stringify([['CGPA', '8.44']]) && mcc.semesters.length === 2 && mcc.semesters[0].title === '1SEM' && mcc.semesters[0].note === 'SGPA: —' && mcc.semesters[1].note === '' && mcc.columns.map(c => c.label).join('|') === 'CODE|MARKS' && mcc.rows === null);
+t('K9 nothing to print => null (no empty card)', buildMarksCard(null) === null && buildMarksCard({}) === null && buildMarksCard({ columns: [] }) === null);
 
 console.log(fail ? `\n${fail} FAILED` : '\nAll results/profile tests passed'); process.exit(fail ? 1 : 0);

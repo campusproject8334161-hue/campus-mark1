@@ -76,6 +76,20 @@ export function normalizeAttendance(data) {
   return { student, summary, months };
 }
 
+// Month the calendar opens on: the current calendar month if SBTET has days for it, otherwise the closest month that has data (an exact tie goes to the
+// earlier month), otherwise the first month. An empty / missing list gives null. Nothing is hardcoded: `now` is only a parameter so tests can fix the date.
+export function pickDefaultMonth(months, now = new Date()) {
+  if (!Array.isArray(months) || !months.length) return null;
+  const here = now.getFullYear() * 12 + now.getMonth();
+  let best = null, bestGap = Infinity;
+  for (const m of months) {
+    if (!Number.isFinite(m?.year) || !Number.isFinite(m?.monthNo)) continue; // unusable entry: cannot be compared
+    const gap = Math.abs(m.year * 12 + (m.monthNo - 1) - here);
+    if (gap < bestGap) { best = m; bestGap = gap; } // months are sorted oldest first, so `<` keeps the earlier month on a tie
+  }
+  return best ?? months[0];
+}
+
 // The student's real name exactly as SBTET returns it (never invented, never a placeholder).
 export const getStudentName = model => { const n = String(model?.student?.name ?? '').trim(); return n || null; };
 
