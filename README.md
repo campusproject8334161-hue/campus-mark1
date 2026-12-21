@@ -23,7 +23,9 @@ Format `YYCCC-BB-NNN`: `YY` admission year, `CCC` college code (`005`), `BB` bra
 - Academic year is derived from admission batch and the configurable calendar (`academicCalendar.js`: academic year starts in June, odd semesters June–December). Students whose year cannot be determined get a "verification pending" notice instead of guessed data. Backlog/repeat status is supported through the `status` field of a student record.
 - Regulation comes from `regulations.js` (C-24 from batch 2024, C-26 from batch 2026).
 
-Demo PINs: `24005-CS-001` (2024 · CSE · C-24 · Third Year), `25005-CS-001` (2025 · CSE · C-24 · Second Year), `26005-CS-001` (2026 · CSE · C-26 · First Year).
+Demo PINs: `24005-CS-001` (2024 · CSE · C-24 · Third Year), `25005-CS-001` (2025 · CSE · C-24 · Second Year), `26005-CS-001` (2026 · CSE · C-26 · First Year). The login page no longer lists them; type one in or reuse a PIN from the **Recent PINs** chips.
+
+**Recent PINs (login page):** after every successful login the normalised PIN is saved to `localStorage` under `recentStudentPins` (newest first, deduplicated, max 5). The chips appear under the PIN field only when at least one is saved; clicking a chip fills the field (it does not submit), `×` removes one and **Clear** removes all. The PIN input has `name="pin"` and `autoComplete="on"`. This is a convenience only: a PIN identifies a profile and is not authentication, and the list is stored in that browser.
 
 ## 3. Academic curriculum system
 - Branches: CSE, ECE, EEE, ME, CE, SCT, ES. SCT exists only under C-26. Names confirmed 2026-12-19: Computer Science Engineering, Civil Engineering, Mechanical Engineering, Electrical and Electronics Engineering, Embedded Systems (Engineering), Electronics and Communication Engineering, Semiconductor Technology (SCT). Names stay configurable in `branches.js`.
@@ -74,6 +76,10 @@ Install Node.js LTS, then `npm install`, `npm run dev`, and `npm test` for the c
 ## 9. Important decisions
 Frontend first; no backend yet; no student password (PIN only); automatic classification from the PIN; curriculum-specific and year-specific content; no hardcoded year-per-batch rules; all academic data kept outside UI components; responsive design; no invented syllabus or staff.
 
+**Student portal layout:** on desktop (`lg` and up) the sidebar is a fixed 64px icon rail that expands to 256px on mouse hover or keyboard focus and overlays the page. Clicking the "Student Portal" header pins it open, which also moves the page content (left padding 64px -> 256px); clicking again unpins it. Below `lg` the existing slide-in drawer is unchanged. The top bar has an Enter / Exit Fullscreen button (shown from `sm` up, only where the browser supports the Fullscreen API) that stays in sync through the `fullscreenchange` event. All of this lives in `src/layouts/StudentLayout.jsx`. On every `fullscreenchange` the layout briefly dips to 75% opacity and fades back in (`transition-opacity duration-300`) to soften the viewport resize; it uses opacity only, because a transform on the root would break the fixed sidebar. The Dashboard no longer has a "Your faculty" card; "This semester" and "Recent notifications" sit side by side.
+
+**Public navbar:** the "More" dropdown is a vertical (`flex-col`) opaque white card (`absolute right-0 top-full z-50 mt-2 min-w-[200px]`, border and shadow) with its own dark-text item style (`dd` in `src/layouts/PublicLayout.jsx`); no ancestor of it clips overflow.
+
 ## 10. Attendance (TS SBTET proxy)
 The browser never calls SBTET. It calls `GET /api/attendance/:pin` on our backend proxy (default `http://localhost:5000`), which fetches SBTET server-side and returns `{ok, data:{summary, days, months}}`.
 - **Backend:** `backend/` is a dependency-free Node proxy (`cd backend && npm start`, port 5000; `npm test` runs it against a fake SBTET). `DEBUG=1 npm start` enables `/api/attendance/<pin>?raw=1` to see SBTET's untouched reply.
@@ -85,9 +91,13 @@ The browser never calls SBTET. It calls `GET /api/attendance/:pin` on our backen
 - **Tests:** `npm test` runs the PIN tests and `test-attendance.mjs` (normalisation, forecast, service with mocked fetch).
 
 ## 11. Results (C-24 and C-26)
-The page follows the official TS SBTET Diploma Results flow. Always shown: **Scheme** (`C-24` / `C-26`, defaulted from the student's regulation), **Semester** (`1SEM`-`6SEM` for C-24, `1YR` for C-26) and **Examination** (`Mid-1`, `Mid-2`, `Semester Examination`), plus the read-only PIN. **Only for `Semester Examination`** two more fields appear: **Exam Pass Type** (Regular / Backlog) and **Month / Year of Exam**. There is no Get Report button:
-- Mid-1 / Mid-2: the report loads as soon as Scheme, Semester and Examination are chosen.
-- Semester Examination: it loads once Exam Pass Type and Month / Year are chosen as well.
+The page follows the official TS SBTET Diploma Results flow. Always shown: **Scheme** (`C-24` / `C-26`, defaulted from the student's regulation), **Semester** (`1SEM`-`6SEM` for C-24, `1YR` for C-26) and **Examination** (`Mid-1`, `Mid-2`, `Semester Examination`), plus an editable **PIN** (pre-filled with the signed-in student's PIN). **Only for `Semester Examination`** two more fields appear: **Exam Pass Type** (Regular / Backlog) and **Month / Year of Exam**. Nothing is fetched until the user clicks **Get Result**:
+- Mid-1 / Mid-2: needs Scheme, Semester, Examination and a valid PIN.
+- Semester Examination: also needs Exam Pass Type and Month / Year.
+- The PIN is trimmed, upper-cased and checked with `parseStudentPIN` (same rules as the API); an empty or badly formatted PIN shows an inline error and no request is sent. Missing selections show an inline message next to the button.
+- Editing the PIN or any selection after a result was loaded hides that result and cancels any request in flight, so a result is never shown under a different PIN or selection. The result header shows the PIN it belongs to.
+- The button is disabled and shows a spinner while loading; clicking it again with nothing edited re-fetches.
+- The PIN field only chooses which result to look up. It does not verify who the user is (see the known limit in section 10: there is still no authentication).
 - Changing Scheme clears Semester and the two Semester-only fields; going back to Mid-1 / Mid-2 clears them too, so they never leak into a Mid request.
 
 The browser only talks to our backend; the official SBTET requests are made server-side.
@@ -157,3 +167,26 @@ The browser only talks to our backend; the official SBTET requests are made serv
 - **Implemented:** static shared mapping (`sbtetSchemes.js`), Scheme / Semester / Examination always shown, Exam Pass Type + Month / Year only for Semester Examination, automatic fetch (no Get Report), clean field resets, lowercase PIN to SBTET, HTML responses => 404, scheme-id env overrides, summary strip (SGPA, CGPA, Result / Supply Result, Session), tests.
 - **Removed:** `GET /api/results/options` and the live options lookup (the mapping is static now); the 501 `*_NOT_VERIFIED` gates.
 - **Unchanged:** `/api/attendance/:pin`, PIN rules and their tests.
+
+### 2026-12-21 · Results: Get Result button and editable PIN
+- **Provided:** requirements to stop auto-fetching, add a Get Result button, make the PIN editable (pre-filled from the signed-in student), validate it, and hide stale results.
+- **Implemented:** `src/pages/student/Results.jsx` only. Fetching starts on Get Result, the PIN is validated with `parseStudentPIN` with inline accessible errors, any edit clears the shown result, the button is disabled with a spinner while loading, and the result header shows the PIN. Dependent-field resets and Semester-only requirements are unchanged.
+- **Unchanged:** `useResults.js`, `resultsApi.js`, `pin.js` and the backend. The API's PIN check and its scheme / semester / exam match check are intact.
+- **Modules affected:** student Results page; README section 11.
+- **Known limit:** because the PIN is editable, any signed-in student can request another PIN's result; the backend does not enforce who may view which PIN (no authentication yet).
+- **Pending:** run `npm test` and `npm run build`; browser check; the `INVALID_PIN` error panel still says "Log out and log in again", which no longer fits an editable PIN.
+
+### 2026-12-21 · Student portal: collapsible icon sidebar and fullscreen button
+- **Provided:** requirements for an icon-only sidebar rail (hover to expand, click the header to pin) and a fullscreen toggle in the top bar.
+- **Implemented:** `src/layouts/StudentLayout.jsx` only. Fixed 64px rail with centered icons and the active item as a navy pill; labels fade out and in with `transition-all duration-300 ease-in-out`; hover and keyboard focus expand it over the page; the "Student Portal" header toggles a pinned state (`aria-pressed`) that shifts the content padding; `title` tooltips when collapsed; Maximize2 / Minimize2 fullscreen button synced via `fullscreenchange`. The sidebar links are now built by a render function instead of an inner component, so they are not remounted on every render and the transitions can animate.
+- **Unchanged:** routes, active link styling, logout logic, the mobile slide-in drawer (always shows full labels).
+- **Modules affected:** student portal layout (all student pages); README section 9.
+- **Pending:** run `npm run build`; browser check of hover, pin, keyboard focus, fullscreen and the phone drawer.
+
+### 2026-12-21 · Dashboard, fullscreen fade, login and navbar updates
+- **Provided:** five requests: remove the "Your faculty" card, smoother fullscreen transition, remove the demo PIN chips and the "Demo only" line from the login page, save recent PINs in `localStorage` for quick re-entry, and fix the broken "More" dropdown in the public navbar.
+- **Implemented:** `Dashboard.jsx` (card, `staffFor` import and `fs` variable removed; notifications card now half width, so no empty grid cell); `StudentLayout.jsx` (opacity fade after each `fullscreenchange`); `Login.jsx` (demo chips and disclaimer removed; Recent PINs chips with remove / Clear, key `recentStudentPins`, saved only after a successful login; `name="pin"` and `autoComplete="on"`); `PublicLayout.jsx` (vertical solid-white dropdown with readable items).
+- **Unchanged:** routing, `login()` and PIN validation, backend calls, `staffFor` itself (still exported from `studentClassification.js`; the Dashboard no longer calls it).
+- **Modules affected:** student Dashboard, student layout, login, public layout; README sections 2 and 9.
+- **Known limit:** recent PINs stay in the browser until removed, so on a shared computer use Clear.
+- **Pending:** run `npm run build`; browser check of the fullscreen fade, the Recent PINs chips and the More dropdown.
