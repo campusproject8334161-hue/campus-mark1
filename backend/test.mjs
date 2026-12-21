@@ -10,7 +10,20 @@ const months = [{ AttendanceMonth: 'November', nod: 30 }];
 let mode = 'plain', hits = 0;
 let repMode = 'c24', repUrls = []; // fake GetC18MidStudentWiseReport
 let semMode = 'ok', semUrls = []; // fake GetStudentWiseReport (Semester)
+let consMode = 'ok', consUrls = []; // fake GetConsolidatedResults
 const up = http.createServer((req, res) => {
+  if (req.url.startsWith('/res/GetConsolidatedResults')) { consUrls.push(req.url); const pin = new URL(req.url, 'http://x').searchParams.get('Pin');
+    if (consMode === 'html') return res.end('<!DOCTYPE html><html><body>nope</body></html>');
+    if (consMode === 'reject') return res.end('<html><head><title>Request Rejected</title></head><body>Your support ID is: 5</body></html>');
+    if (consMode === 'down') { res.writeHead(500); return res.end('x'); }
+    if (consMode === 'slow') return;
+    if (consMode === 'empty') return res.end(JSON.stringify({ Table: [], Table1: [], Table2: [], Table3: [] }));
+    if (consMode === 'shape') return res.end(JSON.stringify({ Message: 'Invalid' }));
+    const f = fx('consolidated-c24'), echoed = s => JSON.parse(JSON.stringify(s).replaceAll('24005-CS-033', pin.toUpperCase())); // real SBTET echoes the requested PIN
+    if (consMode === 'otherpin') return res.end(JSON.stringify(JSON.parse(JSON.stringify(f).replaceAll('24005-CS-033', '24005-CS-099'))));
+    if (consMode === 'rowpin') { const g = echoed(f); g.Table2[0].pin = '24005-CS-099'; return res.end(JSON.stringify(g)); }
+    if (consMode === 'double') return res.end(JSON.stringify(JSON.stringify(echoed(f))));
+    return res.end(JSON.stringify(echoed(f))); }
   if (req.url.startsWith('/res/GetStudentWiseReport')) { semUrls.push(req.url); const sp = new URL(req.url, 'http://x').searchParams, pin = sp.get('Pin');
     if (semMode === 'html500') { res.writeHead(500); return res.end('<html><body>Internal Server Error</body></html>'); }
     if (semMode === 'reject403') { res.writeHead(403); return res.end('<html><head><title>Request Rejected</title></head><body>Your support ID is: 77</body></html>'); }
@@ -199,5 +212,29 @@ repMode = 'c24';
   delete process.env.SBTET_SCHEME_C24; delete process.env.SBTET_SCHEME_C26; clearResultsCache();
   await get(R('24005-CS-131', C24)); t('B41 override removed => back to 11', sp(repUrls.at(-1)).searchParams.get('SchemeId') === '11'); }
 { const r = await get('/api/attendance/24005-CS-033'); t('B42 attendance route untouched', r.s === 200 || r.s === 404 || r.s === 502); }
+
+// Consolidated results: one SBTET call per PIN (GetConsolidatedResults); no scheme / semester / exam / session
+const CONS = (p, q = '') => `/api/results/${p}/consolidated${q}`;
+consMode = 'ok';
+{ const k = consUrls.length; const r = await get(CONS('24005-cs-033')); const d = r.b.data, u = sp(consUrls.at(-1)), g = l => d.info.find(x => x.label === l).value;
+  t('K1 consolidated => 200 + contract (pin, studentName, columns, summary, info, semesters[])', r.s === 200 && r.b.ok && d.pin === '24005-CS-033' && d.studentName === 'TEST STUDENT' && d.semesters.length === 2 && Array.isArray(d.columns) && Array.isArray(d.summary) && d.source === 'SBTET' && consUrls.length === k + 1, JSON.stringify(r.b).slice(0, 90));
+  t('K2 SBTET request: GetConsolidatedResults with the PIN only, in LOWERCASE', u.pathname === '/res/GetConsolidatedResults' && u.search === '?Pin=24005-cs-033', u.search);
+  t('K3 semesters in SemId order (1SEM, 2SEM) although SBTET sent 2SEM first', d.semesters.map(s => s.semester).join() === '1SEM,2SEM' && d.semesters.map(s => s.semId).join() === '1,2');
+  t('K4 subjects in SubjectOrder within each semester (SBTET sent them shuffled)', d.semesters[0].rows.map(x => x.Subject_Code).join() === 'HU-101,SC-102,CS-108' && d.semesters[1].rows.map(x => x.Subject_Code).join() === 'HU-201,SC-202');
+  t('K5 marks exactly as SBTET gives them; a null mark stays null (never 0)', d.semesters[0].rows[0].Mid1Marks === '16' && d.semesters[0].rows[1].Mid1Marks === '16.5' && d.semesters[0].rows[2].Mid2Marks === null && d.semesters[0].rows[0].SubjectTotal === 73 && d.semesters[1].rows[1].EndExamMarks === '26.5');
+  t('K6 columns: SBTET keys, friendly labels, the repeated header fields (pin, SchemeID, SemId ...) left out', JSON.stringify(d.columns.map(c => c.label)) === '["Subject Code","Subject Name","Exam Month & Year","Whole / Supply","Mid-1 Marks","Mid-2 Marks","Internal Marks","End Exam Marks","Subject Total","Grade","Grade Point","Max Credits","Credits Gained","Total Grade Points","Status"]' && !d.columns.some(c => /pin|SchemeID|SemId|Sequence/i.test(c.key)));
+  t('K7 per-semester totals from SBTET; a null SGPA stays null (not calculated)', JSON.stringify(d.semesters[0].summary) === '[{"label":"SGPA","value":null},{"label":"Credits","value":6.25},{"label":"Total Grade Points","value":55}]' && JSON.stringify(d.semesters[1].summary) === '[{"label":"SGPA","value":8},{"label":"Credits","value":5},{"label":"Total Grade Points","value":40}]', JSON.stringify(d.semesters.map(s => s.summary)));
+  t('K8 overall summary: CGPA, credits gained, total max credits', JSON.stringify(d.summary) === '[{"label":"CGPA","value":8.44},{"label":"Credits Gained","value":11.25},{"label":"Total Max Credits","value":11.25}]', JSON.stringify(d.summary));
+  t('K9 header: PIN, name, branch, scheme, college name and code from SBTET; CGPA totals under other details', g('PIN') === '24005-CS-033' && g('Student Name') === 'TEST STUDENT' && g('Branch') === 'CS' && g('Scheme') === 'C24' && g('College Name') === 'GOVT POLYTECHNIC,NIZAMABAD' && g('College Code') === '005' && JSON.stringify(d.otherDetails) === '[{"label":"CGPA Total Points","value":95},{"label":"CGPA Total Credits","value":11.25}]', JSON.stringify(d.otherDetails)); }
+{ consMode = 'double'; const r = await get(CONS('24005-CS-140')); t('K10 double-encoded JSON (a JSON string holding JSON, as SBTET really sends it) unwrapped', r.s === 200 && r.b.data.semesters.length === 2); consMode = 'ok'; }
+{ const k = consUrls.length; await get(CONS('24005-CS-141')); await get(CONS('24005-CS-141')); t('K11 identical PIN served from the 1-minute cache', consUrls.length === k + 1); }
+{ const k = consUrls.length; const r = await get(CONS('24005-CS-142', '?scheme=c99&semester=9SEM&exam=zzz')); t('K12 scheme / semester / exam are not needed and cannot change the SBTET call', r.s === 200 && consUrls.length === k + 1 && sp(consUrls.at(-1)).search === '?Pin=24005-cs-142'); }
+{ const k = consUrls.length; const r1 = await get(CONS('bad')), r2 = await get(CONS('24005-CSE-033')), r3 = await get('/api/results/options/consolidated');
+  t('K13 bad PIN => 400 INVALID_PIN and nothing reaches SBTET', r1.s === 400 && r1.b.error.code === 'INVALID_PIN' && r2.s === 400 && r2.b.error.code === 'INVALID_PIN' && r3.s === 400 && consUrls.length === k); }
+{ const r = await get(CONS('26005-sct-001')); t('K14 three-letter (SCT) PIN accepted and forwarded in lowercase', r.s === 200 && sp(consUrls.at(-1)).searchParams.get('Pin') === '26005-sct-001'); }
+for (const [m, status, code, why] of [['reject', 404, 'NOT_FOUND', 'firewall "Request Rejected" page'], ['html', 404, 'NOT_FOUND', 'any other HTML page'], ['empty', 404, 'NOT_FOUND', 'empty tables'], ['down', 502, 'UPSTREAM', 'upstream HTTP 500'], ['shape', 502, 'UPSTREAM', 'unexpected JSON shape'], ['otherpin', 502, 'UPSTREAM', 'header for a different PIN'], ['rowpin', 502, 'UPSTREAM', 'one subject row for a different PIN']]) {
+  consMode = m; const r = await get(CONS(`24005-CS-${150 + ['reject', 'html', 'empty', 'down', 'shape', 'otherpin', 'rowpin'].indexOf(m)}`)); t(`K15 ${why} => ${status} ${code}, nothing shown`, r.s === status && r.b.error?.code === code && !r.b.data, `${r.s}`); }
+consMode = 'slow'; { const r = await get(CONS('24005-CS-160')); t('K16 timeout (300 ms in tests) => 502 with message', r.s === 502 && /in time/.test(r.b.error.message)); }
+consMode = 'ok';
 
 up.close(); server.close(); console.log(fail ? `\n${fail} FAILED` : '\nAll backend tests passed'); process.exit(fail ? 1 : 0);

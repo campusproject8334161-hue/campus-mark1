@@ -1,0 +1,19 @@
+{
+  "Table": [
+    { "CenterCode": "005", "CenterName": "GOVT POLYTECHNIC,NIZAMABAD", "Pin": "24005-CS-033", "StudentName": "TEST STUDENT", "BranchCode": "CS", "Scheme": "C24" }
+  ],
+  "Table1": [
+    { "TotalMaxCredits": 11.25, "CreditsGained": 11.25, "CgpaTotalGained": 95.00, "CgpaTotalCredits": 11.25, "CGPA": 8.44 }
+  ],
+  "Table2": [
+    { "Branch_Code": "CS", "pin": "24005-CS-033", "ExamMonthYear": "APR-2025", "WholeOrSupply": "W", "Subject_Code": "SC-202", "SubjectName": "Engineering Mathematics", "MaxCredits": 2.50, "Mid1Marks": "13", "Mid2Marks": "7", "InternalMarks": "15", "EndExamMarks": "26.5", "SubjectTotal": 62, "HybridGrade": "B+", "GradePoint": 8, "Semester": "2SEM", "CreditsGained": 2.50, "ExamStatus": "P", "TotalGradePoints": 20.00, "SchemeID": 11, "SemId": 2, "SequenceId": 78.0, "SubjectOrder": 2 },
+    { "Branch_Code": "CS", "pin": "24005-CS-033", "ExamMonthYear": "C24-DEC-2024", "WholeOrSupply": "W", "Subject_Code": "CS-108", "SubjectName": "Computer Hardware & Maintenance Lab", "MaxCredits": 1.25, "Mid1Marks": "19", "Mid2Marks": null, "InternalMarks": "19", "EndExamMarks": "39", "SubjectTotal": 95, "HybridGrade": "A+", "GradePoint": 10, "Semester": "1SEM", "CreditsGained": 1.25, "ExamStatus": "P", "TotalGradePoints": 12.50, "SchemeID": 11, "SemId": 1, "SequenceId": 74.0, "SubjectOrder": 3 },
+    { "Branch_Code": "CS", "pin": "24005-CS-033", "ExamMonthYear": "APR-2025", "WholeOrSupply": "W", "Subject_Code": "HU-201", "SubjectName": "Advanced English", "MaxCredits": 2.50, "Mid1Marks": "17", "Mid2Marks": "14", "InternalMarks": "18", "EndExamMarks": "24", "SubjectTotal": 73, "HybridGrade": "B+", "GradePoint": 8, "Semester": "2SEM", "CreditsGained": 2.50, "ExamStatus": "P", "TotalGradePoints": 20.00, "SchemeID": 11, "SemId": 2, "SequenceId": 78.0, "SubjectOrder": 1 },
+    { "Branch_Code": "CS", "pin": "24005-CS-033", "ExamMonthYear": "C24-DEC-2024", "WholeOrSupply": "W", "Subject_Code": "HU-101", "SubjectName": "Basic English", "MaxCredits": 2.50, "Mid1Marks": "16", "Mid2Marks": "13", "InternalMarks": "20", "EndExamMarks": "24", "SubjectTotal": 73, "HybridGrade": "B+", "GradePoint": 8, "Semester": "1SEM", "CreditsGained": 2.50, "ExamStatus": "P", "TotalGradePoints": 20.00, "SchemeID": 11, "SemId": 1, "SequenceId": 74.0, "SubjectOrder": 1 },
+    { "Branch_Code": "CS", "pin": "24005-CS-033", "ExamMonthYear": "C24-DEC-2024", "WholeOrSupply": "W", "Subject_Code": "SC-102", "SubjectName": "Basic Engineering Mathematics", "MaxCredits": 2.50, "Mid1Marks": "16.5", "Mid2Marks": "7.5", "InternalMarks": "19", "EndExamMarks": "25", "SubjectTotal": 68, "HybridGrade": "A", "GradePoint": 9, "Semester": "1SEM", "CreditsGained": 2.50, "ExamStatus": "P", "TotalGradePoints": 22.50, "SchemeID": 11, "SemId": 1, "SequenceId": 74.0, "SubjectOrder": 2 }
+  ],
+  "Table3": [
+    { "SemId": 2, "Semester": "2SEM", "TotalGradePoints": 40.00, "Credits": 5.00, "SGPA": 8.00 },
+    { "SemId": 1, "Semester": "1SEM", "TotalGradePoints": 55.00, "Credits": 6.25, "SGPA": null }
+  ]
+}

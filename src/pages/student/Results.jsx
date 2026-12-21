@@ -22,7 +22,7 @@ function Problem({ error, label, semester, onRetry }) {
   const unavailable = ['SOURCE_NOT_CONFIGURED', 'NOT_FOUND'].includes(c);
   const [title, text] = {
     SOURCE_NOT_CONFIGURED: [`${label} results aren’t available in the portal yet`, 'This result type has not been connected to SBTET yet. You can view it on the official SBTET website.'],
-    NOT_FOUND: [`No ${label} result found for ${semester}`, 'SBTET has no result for this PIN and selection: it may not be published yet, or SBTET does not offer this combination. Check the selection, or try the official SBTET website.'],
+    NOT_FOUND: [`No ${label} result found${semester ? ` for ${semester}` : ''}`, 'SBTET has no result for this PIN and selection: it may not be published yet, or SBTET does not offer this combination. Check the selection, or try the official SBTET website.'],
     INVALID_PIN: ['Invalid PIN', 'The PIN was rejected. Log out and log in again with a valid PIN.'],
     INVALID_REQUEST: ['Invalid selection', error?.message || 'Please choose the options again.'],
     NETWORK: ['Can’t reach the results service', 'The backend is not reachable. Make sure it is running, then tap Retry.'],
@@ -55,6 +55,32 @@ function Sheet({ d, label }) {
   </div>;
 }
 
+// Consolidated result: header, overall CGPA / credits, then one block per semester (subjects + that semester's totals). Same table look as Sheet.
+function Consolidated({ d }) {
+  return <div className="space-y-5">
+    <div><h2 className="font-semibold text-navy">Consolidated Result</h2><p className="text-xs text-mute">PIN {d.pin} · Source: TS SBTET</p></div>
+    {d.info.length > 0 && <dl className="card grid gap-x-6 gap-y-3 sm:grid-cols-2">{d.info.map(s => <div key={s.label}><dt className="text-xs text-mute">{s.label}</dt><dd className="font-medium text-navy">{cellText(s.value)}</dd></div>)}</dl>}
+    {d.summary.length > 0 && <dl className="grid grid-cols-2 gap-3 lg:grid-cols-4">{d.summary.map(s => <div key={s.label} className="card"><dt className="text-sm text-mute">{s.label}</dt><dd className="text-xl font-bold text-navy">{cellText(s.value)}</dd></div>)}</dl>}
+    {d.semesters.map(s => <section key={s.semId ?? s.semester} aria-label={`${s.semester} results`} className="space-y-2">
+      <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
+        <h3 className="font-semibold text-navy">{s.semester}</h3>
+        {s.summary.length > 0 && <p className="text-sm text-mute">{s.summary.map(x => `${x.label}: ${cellText(x.value)}`).join(' · ')}</p>}
+      </div>
+      {s.rows.length === 0 ? <p className="card text-sm text-mute">SBTET returned no subjects for this semester.</p>
+        : <div className="overflow-x-auto rounded-2xl bg-white shadow-sm">
+          <table className="w-full min-w-[960px] text-sm">
+            <thead className="bg-slate-50"><tr>{d.columns.map(c => <th key={c.key} scope="col" className={`whitespace-nowrap p-3 font-semibold ${ALIGN[c.align]}`}>{c.label}</th>)}</tr></thead>
+            <tbody>{s.rows.map((r, i) => <tr key={i} className="border-t">{d.columns.map(c => <td key={c.key} className={`p-3 ${ALIGN[c.align]} ${TONE[cellTone(r[c.key])] || ''}`}>{cellText(r[c.key])}</td>)}</tr>)}</tbody>
+          </table>
+        </div>}
+    </section>)}
+    {d.otherDetails.length > 0 && <details className="card text-sm"><summary className="cursor-pointer font-medium text-navy">Other details from SBTET</summary>
+      <dl className="mt-3 grid gap-x-6 gap-y-2 sm:grid-cols-2">{d.otherDetails.map(s => <div key={s.label}><dt className="text-xs text-mute">{s.label}</dt><dd>{cellText(s.value)}</dd></div>)}</dl></details>}
+  </div>;
+}
+
+const VIEWS = [['exam', 'Exam results'], ['consolidated', 'Consolidated']];
+
 const Select = ({ label, value, onChange, placeholder, options, disabled }) => <label className="block text-sm font-medium">{label}
   <select value={value} onChange={onChange} disabled={disabled} className={SELECT}><option value="">{placeholder}</option>{options.map(o => <option key={o.value} value={o.value}>{o.label}</option>)}</select></label>;
 
@@ -63,12 +89,13 @@ export default function Results() {
   // Scheme starts at the student's regulation (C-24 -> c24, C-26 -> c26) but can be switched, like on the official site.
   const [scheme, setScheme] = useState(schemeKeyFor(p.regulation) ?? SBTET_SCHEMES[0].key);
   const [semester, setSemester] = useState(''), [exam, setExam] = useState('');
+  const [view, setView] = useState('exam'); // 'exam' = one examination (Mid-1 / Mid-2 / Semester); 'consolidated' = every semester, PIN only
   const [passType, setPassType] = useState(''), [monthYear, setMonthYear] = useState(''); // Semester Examination only
   const [pin, setPin] = useState(p.pin); // editable; starts as the signed-in student's PIN
   const [submitted, setSubmitted] = useState(null); // { pin, req } once Get Result is clicked; any edit clears it
   const [pinError, setPinError] = useState(''), [formError, setFormError] = useState('');
   const pinRef = useRef(null);
-  const sch = schemeByKey(scheme), ex = examByKey(exam), isSem = !!ex?.needsSession;
+  const sch = schemeByKey(scheme), ex = examByKey(exam), isSem = !!ex?.needsSession, isCons = view === 'consolidated';
 
   // Any edit hides the shown result and cancels a request in flight, so a result can never sit under a different PIN or selection.
   const touch = () => { setSubmitted(null); setPinError(''); setFormError(''); };
@@ -78,16 +105,18 @@ export default function Results() {
   // Going back to Mid-1 / Mid-2 clears the Semester-only fields so they cannot leak into a Mid request.
   const changeExam = e => { setExam(e.target.value); setPassType(''); setMonthYear(''); touch(); };
   const changePin = e => { setPin(e.target.value); touch(); };
+  // Switching view hides the shown result and cancels a request in flight; the exam selection is kept for when the person switches back.
+  const changeView = v => { setView(v); touch(); };
 
   // Pass type and month / year are required for the Semester Examination only.
-  const complete = !!semester && !!ex && (!isSem || (!!passType && !!monthYear));
+  const complete = isCons || (!!semester && !!ex && (!isSem || (!!passType && !!monthYear))); // consolidated needs only the PIN
   const need = isSem ? 'Choose the semester, pass type and month / year of the exam' : 'Choose a scheme, semester and examination';
-  const hint = complete ? 'Click Get Result to load the result for this selection.' : `${need}, then click Get Result.`;
+  const hint = isCons ? 'Enter a PIN and click Get Result to load every semester in one place.' : complete ? 'Click Get Result to load the result for this selection.' : `${need}, then click Get Result.`;
 
   // Nothing is requested until Get Result is clicked: `submitted` is what useResults fetches, and null keeps it idle.
   const r = useResults(submitted?.pin, submitted?.req);
   const loading = !!submitted && r.status === 'loading';
-  const label = ex?.label ?? 'Selected';
+  const label = isCons ? 'Consolidated' : (ex?.label ?? 'Selected');
 
   const submit = e => {
     e.preventDefault();
@@ -99,15 +128,19 @@ export default function Results() {
     if (!complete) return;
     setPin(q.pin);
     if (submitted) { r.reload(); return; } // nothing was edited since the last request: fetch it again
-    setSubmitted({ pin: q.pin, req: isSem ? { scheme, semester, exam, passType, examMonthYearId: Number(monthYear) } : { scheme, semester, exam } });
+    setSubmitted({ pin: q.pin, req: isCons ? { consolidated: true } : isSem ? { scheme, semester, exam, passType, examMonthYearId: Number(monthYear) } : { scheme, semester, exam } });
   };
 
   return <>
     <Head p={p} />
+    <div role="group" aria-label="Result type" className="mb-3 inline-flex rounded-xl border border-slate-300 bg-white p-1 text-sm font-medium">
+      {VIEWS.map(([k, l]) => <button key={k} type="button" aria-pressed={view === k} onClick={() => changeView(k)}
+        className={`rounded-lg px-4 py-1.5 ${view === k ? 'bg-brand text-white' : 'text-navy hover:bg-slate-100'}`}>{l}</button>)}
+    </div>
     <form onSubmit={submit} noValidate className="card grid gap-3 sm:grid-cols-2">
-      <Select label="Scheme" value={scheme} onChange={changeScheme} placeholder="Select scheme" options={SBTET_SCHEMES.map(s => ({ value: s.key, label: s.label }))} />
+      {!isCons && <><Select label="Scheme" value={scheme} onChange={changeScheme} placeholder="Select scheme" options={SBTET_SCHEMES.map(s => ({ value: s.key, label: s.label }))} />
       <Select label="Semester" value={semester} onChange={changeSemester} placeholder="Select semester" options={sch.semesters.map(s => ({ value: s.label, label: s.label }))} />
-      <Select label="Examination" value={exam} onChange={changeExam} placeholder="Select examination" options={EXAMS.map(x => ({ value: x.key, label: x.label }))} />
+      <Select label="Examination" value={exam} onChange={changeExam} placeholder="Select examination" options={EXAMS.map(x => ({ value: x.key, label: x.label }))} /></>}
       <div>
         <label className="block text-sm font-medium">PIN
           <input ref={pinRef} value={pin} onChange={changePin} autoComplete="off" spellCheck={false} placeholder="e.g. 24005-CS-001" aria-invalid={!!pinError}
@@ -115,7 +148,7 @@ export default function Results() {
         {pinError && <p id="results-pin-error" role="alert" className="mt-1 text-sm text-red-600">{pinError}</p>}
         <p id="results-pin-note" className="mt-1 text-xs text-mute">The PIN only chooses which result to look up. It does not verify who you are.</p>
       </div>
-      {isSem && <>
+      {!isCons && isSem && <>
         <Select label="Exam Pass Type" value={passType} onChange={e => { setPassType(e.target.value); touch(); }} placeholder="Select pass type" options={PASS_TYPES.map(x => ({ value: x.key, label: x.label }))} />
         <Select label="Month / Year of Exam" value={monthYear} onChange={e => { setMonthYear(e.target.value); touch(); }} placeholder="Select month / year" options={EXAM_MONTH_YEARS.map(x => ({ value: String(x.id), label: x.label }))} />
       </>}
@@ -128,8 +161,8 @@ export default function Results() {
     <div className="mt-4">
       {!submitted ? <p className="text-sm text-mute">{hint}</p>
         : r.status === 'loading' ? <Skeleton />
-        : r.status === 'error' ? <Problem error={r.error} label={label} semester={semester} onRetry={r.reload} />
-        : r.status === 'ready' ? <Sheet d={r.data} label={r.data.exam ?? label} /> : null}
+        : r.status === 'error' ? <Problem error={r.error} label={label} semester={isCons ? '' : semester} onRetry={r.reload} />
+        : r.status === 'ready' ? (r.data.semesters ? <Consolidated d={r.data} /> : <Sheet d={r.data} label={r.data.exam ?? label} />) : null}
     </div>
   </>;
 }

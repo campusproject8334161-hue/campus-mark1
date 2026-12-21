@@ -1,6 +1,6 @@
 // Results + profile-name logic. All data below is TEST-ONLY fixture data; none of it ships in the app. Run: node test-results.mjs
-import { PASS_TYPES, EXAMS, EXAM_MONTH_YEARS, SBTET_SCHEMES, validateResultRequest, normalizeResultSheet, cellText, cellTone, schemeKeyFor, semesterFor } from './src/data/academic/results.js';
-import { fetchResults, ResultsError } from './src/services/resultsApi.js';
+import { PASS_TYPES, EXAMS, EXAM_MONTH_YEARS, SBTET_SCHEMES, validateResultRequest, normalizeResultSheet, normalizeConsolidated, cellText, cellTone, schemeKeyFor, semesterFor } from './src/data/academic/results.js';
+import { fetchResults, fetchConsolidated, ResultsError } from './src/services/resultsApi.js';
 import { getStudentName, sbtetMismatches, normalizeAttendance } from './src/data/academic/attendance.js';
 let fail = 0; const t = (n, ok, x = '') => { console.log(`${ok ? 'PASS' : 'FAIL'} ${n} ${x}`); if (!ok) fail++; };
 
@@ -57,6 +57,29 @@ mock(200, { ok: true, data: { ...good.data, scheme: 'C-26' } }); t('E9b differen
 mock(200, { ok: true, data: { ...good.data, columns: 'x' } }); t('E10 malformed sheet => BAD_RESPONSE', (await code([PIN, MID])) === 'BAD_RESPONSE');
 mock(200, { ok: true, data: { ...good.data, rows: [] } }); t('E11 zero rows => NOT_FOUND (no empty table shown as a result)', (await code([PIN, MID])) === 'NOT_FOUND');
 { let aborted = false; globalThis.fetch = (u, o) => new Promise((_, rej) => o.signal.addEventListener('abort', () => { aborted = true; rej(Object.assign(new Error('a'), { name: 'AbortError' })); })); t('E12 timeout => TIMEOUT', (await code([PIN, { ...MID, timeoutMs: 20 }])) === 'TIMEOUT' && aborted); }
+
+// --- consolidated result (every semester of one student; PIN only)
+const CONS = { pin: PIN, studentName: ' TEST STUDENT ', columns: [{ key: 'code', label: 'Code' }, { key: 'marks', label: 'Marks', align: 'right' }], summary: [{ label: 'CGPA', value: 8.44 }, { bad: 1 }], info: [{ label: 'PIN', value: PIN }], otherDetails: [{ label: 'X', value: 'y' }],
+  semesters: [{ semester: '1SEM', semId: 1, summary: [{ label: 'SGPA', value: null }], rows: [{ code: 'X-1', marks: '16' }, { code: 'X-2', marks: null }] }, { semester: '2SEM', semId: 2, summary: [], rows: [{ code: 'X-3', marks: '0' }] }] };
+const nc = normalizeConsolidated(CONS);
+t('C1 valid consolidated record normalised (name trimmed, bad summary pair dropped, align kept, semId kept)', nc && nc.semesters.length === 2 && nc.studentName === 'TEST STUDENT' && nc.pin === PIN && nc.columns[0].align === 'left' && nc.columns[1].align === 'right' && nc.summary.length === 1 && nc.info.length === 1 && nc.otherDetails.length === 1 && nc.semesters[0].semId === 1 && nc.semesters[1].semester === '2SEM');
+t('C2 null SGPA and null mark stay null, shown as dash (never 0); a real "0" stays "0"', nc.semesters[0].summary[0].value === null && cellText(nc.semesters[0].summary[0].value) === '—' && nc.semesters[0].rows[1].marks === null && cellText(nc.semesters[0].rows[1].marks) === '—' && nc.semesters[1].rows[0].marks === '0' && cellText(nc.semesters[1].rows[0].marks) === '0');
+t('C3 malformed consolidated records rejected', normalizeConsolidated(null) === null && normalizeConsolidated({ ...CONS, semesters: [] }) === null && normalizeConsolidated({ ...CONS, semesters: 'x' }) === null && normalizeConsolidated({ ...CONS, columns: [] }) === null && normalizeConsolidated({ ...CONS, columns: [{ key: 'a' }] }) === null && normalizeConsolidated({ ...CONS, semesters: [{ semester: '', rows: [] }] }) === null && normalizeConsolidated({ ...CONS, semesters: [{ semester: '1SEM', rows: [{ a: { nested: 1 } }] }] }) === null && normalizeConsolidated({ ...CONS, semesters: [{ semester: '1SEM', rows: 'x' }] }) === null);
+const codeC = async (...args) => { try { await fetchConsolidated(...args); return 'NO_ERROR'; } catch (e) { return e instanceof ResultsError ? e.code : `OTHER:${e.name}`; } };
+calls = []; globalThis.fetch = async u => { calls.push(u); return res(200, { ok: true, data: CONS }); };
+t('D1 bad PIN rejected before any request', (await codeC('nope')) === 'INVALID_PIN' && calls.length === 0);
+const cr = await fetchConsolidated(' 24005-cs-033 ');
+t('D2 request: normalised PIN on the consolidated route, no scheme / semester / exam', calls.length === 1 && calls[0] === `/api/results/${PIN}/consolidated`, calls[0]);
+t('D3 record returned with name and every semester', cr.pin === PIN && cr.studentName === 'TEST STUDENT' && cr.semesters.length === 2 && cr.semesters[0].rows.length === 2);
+mock(404, { ok: false, error: { code: 'NOT_FOUND' } }); t('D4 404 => NOT_FOUND', (await codeC(PIN)) === 'NOT_FOUND');
+mock(502, { ok: false, error: { code: 'UPSTREAM' } }); t('D5 502 => UPSTREAM', (await codeC(PIN)) === 'UPSTREAM');
+mock(500, undefined); t('D6 Vite proxy 500 empty => NETWORK', (await codeC(PIN)) === 'NETWORK');
+globalThis.fetch = async () => { throw new TypeError('fetch failed'); }; t('D7 network failure => NETWORK', (await codeC(PIN)) === 'NETWORK');
+mock(400, { ok: false, error: { code: 'INVALID_PIN', message: 'bad' } }); t('D8 400 INVALID_PIN passed through', (await codeC(PIN)) === 'INVALID_PIN');
+mock(200, { ok: true, data: { ...CONS, pin: '24005-CS-034' } }); t('D9 other student\'s record refused', (await codeC(PIN)) === 'BAD_RESPONSE');
+mock(200, { ok: true, data: { ...CONS, semesters: 'x' } }); t('D10 malformed record => BAD_RESPONSE', (await codeC(PIN)) === 'BAD_RESPONSE');
+mock(200, { ok: true, data: { ...CONS, semesters: [{ semester: '1SEM', semId: 1, summary: [], rows: [] }] } }); t('D11 no subject in any semester => NOT_FOUND (no empty result shown)', (await codeC(PIN)) === 'NOT_FOUND');
+{ let aborted = false; globalThis.fetch = (u, o) => new Promise((_, rej) => o.signal.addEventListener('abort', () => { aborted = true; rej(Object.assign(new Error('a'), { name: 'AbortError' })); })); t('D12 timeout => TIMEOUT', (await codeC(PIN, { timeoutMs: 20 })) === 'TIMEOUT' && aborted); }
 
 // --- profile name / consistency (uses the attendance payload shape from the proxy contract)
 const att = normalizeAttendance({ summary: { Pin: PIN, Name: '  SYED OWESUDDIN ', BranchCode: 'CS', CollegeCode: '005', Scheme: 'C24', semid: 5 }, days: [], months: [] });

@@ -27,14 +27,31 @@ const pairs = a => (Array.isArray(a) ? a : []).filter(s => s && typeof s.label =
 const str = v => (typeof v === 'string' && v.trim() ? v.trim() : null);
 
 // Accepts the backend sheet { pin, scheme, semester, exam, studentName, columns, rows, summary, info, otherDetails, ... } or returns null if malformed.
+const normColumns = cols => cols.map(c => (c && typeof c.key === 'string' && typeof c.label === 'string' ? { key: c.key, label: c.label, align: c.align === 'right' || c.align === 'center' ? c.align : 'left' } : null));
+const validRows = rows => Array.isArray(rows) && rows.every(r => r && typeof r === 'object' && !Array.isArray(r) && Object.values(r).every(isCell));
+
 export function normalizeResultSheet(d) {
   if (!d || !Array.isArray(d.columns) || !d.columns.length || !Array.isArray(d.rows)) return null;
-  const columns = d.columns.map(c => (c && typeof c.key === 'string' && typeof c.label === 'string' ? { key: c.key, label: c.label, align: c.align === 'right' || c.align === 'center' ? c.align : 'left' } : null));
+  const columns = normColumns(d.columns);
   if (columns.includes(null)) return null;
-  if (!d.rows.every(r => r && typeof r === 'object' && !Array.isArray(r) && Object.values(r).every(isCell))) return null;
+  if (!validRows(d.rows)) return null;
   return {
     pin: str(d.pin), scheme: str(d.scheme), semester: str(d.semester), exam: str(d.exam), studentName: str(d.studentName),
     passType: str(d.passType), examMonthYear: str(d.examMonthYear),
     columns, rows: d.rows, summary: pairs(d.summary), info: pairs(d.info), otherDetails: pairs(d.otherDetails),
   };
+}
+
+// Accepts the backend consolidated sheet { pin, studentName, columns, summary, info, otherDetails, semesters:[{ semester, semId, summary, rows }] }
+// (every semester of one student, from SBTET's GetConsolidatedResults) or returns null if malformed. Same rules as above: null stays null.
+export function normalizeConsolidated(d) {
+  if (!d || !Array.isArray(d.columns) || !d.columns.length || !Array.isArray(d.semesters) || !d.semesters.length) return null;
+  const columns = normColumns(d.columns);
+  if (columns.includes(null)) return null;
+  const semesters = [];
+  for (const s of d.semesters) {
+    if (!s || typeof s.semester !== 'string' || !s.semester.trim() || !validRows(s.rows)) return null;
+    semesters.push({ semester: s.semester.trim(), semId: Number.isInteger(s.semId) ? s.semId : null, summary: pairs(s.summary), rows: s.rows });
+  }
+  return { pin: str(d.pin), studentName: str(d.studentName), columns, semesters, summary: pairs(d.summary), info: pairs(d.info), otherDetails: pairs(d.otherDetails) };
 }

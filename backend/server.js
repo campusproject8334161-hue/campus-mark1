@@ -3,6 +3,9 @@
 //   GET /api/results/:pin?scheme=c24|c26&semester=1SEM..6SEM|1YR&exam=mid1|mid2|semester[&passType=regular|backlog&examMonthYearId=<id>]
 //        ->  { ok:true, data:{ pin, scheme, semester, exam, studentName, columns, rows, summary:[{label,value}], info, otherDetails, ... } }
 //        passType + examMonthYearId are required for exam=semester only. 404 when SBTET has no record or answers with an HTML page.
+//   GET /api/results/:pin/consolidated
+//        ->  { ok:true, data:{ pin, studentName, columns, summary, info, otherDetails, semesters:[{ semester, semId, summary, rows }] } }
+//        All semesters of one student from SBTET's GetConsolidatedResults. Takes only the PIN. 404 when SBTET has no record or answers with an HTML page.
 //   GET /health
 // Env: PORT (5000) HOST (127.0.0.1) CORS_ORIGIN (unset = no CORS headers) UPSTREAM_TIMEOUT_MS (15000)
 //      SBTET_SCHEME_C24 / SBTET_SCHEME_C26 (override the SchemeId, defaults 11 / 12)
@@ -10,6 +13,7 @@
 import http from 'node:http';
 import { parseUpstream } from './util.js';
 import { resolveResults, parseResultQuery } from './results.js';
+import { resolveConsolidated } from './consolidated.js';
 import { parsePinStructure } from '../src/data/academic/pin.js'; // same PIN rules as the frontend
 
 const PORT = Number(process.env.PORT) || 5000;
@@ -77,6 +81,13 @@ export const server = http.createServer(async (req, res) => {
     if (req.method === 'OPTIONS') { send(res, 204, {}); return; }
     if (req.method !== 'GET') return fail(res, 405, 'METHOD', 'Only GET is supported.');
     if (url.pathname === '/health') return send(res, 200, { ok: true });
+    const cm = /^\/api\/results\/([^/]+)\/consolidated$/.exec(url.pathname);
+    if (cm) {
+      const cq = parsePinStructure(decodeURIComponent(cm[1]));
+      if (!cq.ok) return fail(res, 400, 'INVALID_PIN', cq.error.message);
+      const r = await resolveConsolidated(cq.pin);
+      return send(res, r.status, r.body);
+    }
     const rm = /^\/api\/results\/([^/]+)$/.exec(url.pathname);
     if (rm) {
       const rq = parsePinStructure(decodeURIComponent(rm[1]));

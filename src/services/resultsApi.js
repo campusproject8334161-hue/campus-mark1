@@ -1,6 +1,6 @@
 // Browser -> OUR backend only. The backend decides which verified SBTET source answers each exam type.
 import { parseStudentPIN } from '../data/academic/studentClassification.js';
-import { validateResultRequest, normalizeResultSheet, schemeByKey, examByKey } from '../data/academic/results.js';
+import { validateResultRequest, normalizeResultSheet, normalizeConsolidated, schemeByKey, examByKey } from '../data/academic/results.js';
 
 const ENV = (import.meta.env) || {};
 const BASE = String(ENV.VITE_API_BASE_URL || '').replace(/\/+$/, '');
@@ -61,5 +61,20 @@ export async function fetchResults(rawPin, { scheme, semester, exam, passType, e
   if (!sheet) throw new ResultsError('BAD_RESPONSE', 'The results service returned data in an unreadable format.');
   if (sheet.scheme !== schemeByKey(scheme).label || sheet.semester !== semester || sheet.exam !== examByKey(exam).label) throw new ResultsError('BAD_RESPONSE', 'The results service returned a different scheme, semester or exam than requested.');
   if (!sheet.rows.length) throw new ResultsError('NOT_FOUND', 'No result records were returned for this selection.');
+  return { ...sheet, pin: q.pin };
+}
+
+// Consolidated result: every semester of one student. Needs only the PIN (no scheme / semester / exam / session).
+export async function fetchConsolidated(rawPin, { signal, timeoutMs = 20000 } = {}) {
+  const q = parseStudentPIN(rawPin);
+  if (!q.ok) throw new ResultsError('INVALID_PIN', q.error.message);
+  const { res, body } = await call(`${BASE}/api/results/${encodeURIComponent(q.pin)}/consolidated`, { signal, timeoutMs });
+  if (!res.ok || !body || body.ok !== true) throw failure(res, body);
+  const d = body.data;
+  // Never show a record for a different student.
+  if (!d || String(d.pin ?? '').trim().toUpperCase() !== q.pin) throw new ResultsError('BAD_RESPONSE', 'The results service returned a record for a different PIN.');
+  const sheet = normalizeConsolidated(d);
+  if (!sheet) throw new ResultsError('BAD_RESPONSE', 'The results service returned data in an unreadable format.');
+  if (!sheet.semesters.some(s => s.rows.length)) throw new ResultsError('NOT_FOUND', 'No result records were returned for this PIN.');
   return { ...sheet, pin: q.pin };
 }
