@@ -1,7 +1,8 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { AlertTriangle, ExternalLink, RefreshCw, WifiOff } from 'lucide-react';
 import { useStudent } from '../../context/StudentContext';
 import { useResults } from '../../hooks/useResults';
+import { parseStudentPIN } from '../../data/academic/studentClassification';
 import { EXAMS, EXAM_MONTH_YEARS, PASS_TYPES, SBTET_SCHEMES, cellText, cellTone, examByKey, schemeByKey, schemeKeyFor } from '../../data/academic/results';
 import { ContextBar } from './Dashboard';
 
@@ -40,7 +41,7 @@ function Problem({ error, label, semester, onRetry }) {
 
 function Sheet({ d, label }) {
   return <div className="space-y-4">
-    <div><h2 className="font-semibold text-navy">{[d.scheme, d.semester, label, d.examMonthYear].filter(Boolean).join(' · ')}</h2><p className="text-xs text-mute">Source: TS SBTET</p></div>
+    <div><h2 className="font-semibold text-navy">{[d.scheme, d.semester, label, d.examMonthYear].filter(Boolean).join(' · ')}</h2><p className="text-xs text-mute">PIN {d.pin} · Source: TS SBTET</p></div>
     {d.info.length > 0 && <dl className="card grid gap-x-6 gap-y-3 sm:grid-cols-2">{d.info.map(s => <div key={s.label}><dt className="text-xs text-mute">{s.label}</dt><dd className="font-medium text-navy">{cellText(s.value)}</dd></div>)}</dl>}
     {d.summary.length > 0 && <dl className="grid grid-cols-2 gap-3 lg:grid-cols-4">{d.summary.map(s => <div key={s.label} className="card"><dt className="text-sm text-mute">{s.label}</dt><dd className={`text-xl font-bold ${TONE[cellTone(s.value)] || 'text-navy'}`}>{cellText(s.value)}</dd></div>)}</dl>}
     <div className="overflow-x-auto rounded-2xl bg-white shadow-sm">
@@ -63,34 +64,69 @@ export default function Results() {
   const [scheme, setScheme] = useState(schemeKeyFor(p.regulation) ?? SBTET_SCHEMES[0].key);
   const [semester, setSemester] = useState(''), [exam, setExam] = useState('');
   const [passType, setPassType] = useState(''), [monthYear, setMonthYear] = useState(''); // Semester Examination only
+  const [pin, setPin] = useState(p.pin); // editable; starts as the signed-in student's PIN
+  const [submitted, setSubmitted] = useState(null); // { pin, req } once Get Result is clicked; any edit clears it
+  const [pinError, setPinError] = useState(''), [formError, setFormError] = useState('');
+  const pinRef = useRef(null);
   const sch = schemeByKey(scheme), ex = examByKey(exam), isSem = !!ex?.needsSession;
 
+  // Any edit hides the shown result and cancels a request in flight, so a result can never sit under a different PIN or selection.
+  const touch = () => { setSubmitted(null); setPinError(''); setFormError(''); };
   // Changing Scheme clears the semester (each scheme has its own list) and the Semester-only fields.
-  const changeScheme = e => { setScheme(e.target.value); setSemester(''); setPassType(''); setMonthYear(''); };
+  const changeScheme = e => { setScheme(e.target.value); setSemester(''); setPassType(''); setMonthYear(''); touch(); };
+  const changeSemester = e => { setSemester(e.target.value); touch(); };
   // Going back to Mid-1 / Mid-2 clears the Semester-only fields so they cannot leak into a Mid request.
-  const changeExam = e => { setExam(e.target.value); setPassType(''); setMonthYear(''); };
+  const changeExam = e => { setExam(e.target.value); setPassType(''); setMonthYear(''); touch(); };
+  const changePin = e => { setPin(e.target.value); touch(); };
 
-  // Fetch as soon as everything the chosen examination needs is selected; no button.
-  const req = !semester || !ex ? null : !isSem ? { scheme, semester, exam }
-    : passType && monthYear ? { scheme, semester, exam, passType, examMonthYearId: Number(monthYear) } : null;
-  const r = useResults(p.pin, req);
+  // Pass type and month / year are required for the Semester Examination only.
+  const complete = !!semester && !!ex && (!isSem || (!!passType && !!monthYear));
+  const need = isSem ? 'Choose the semester, pass type and month / year of the exam' : 'Choose a scheme, semester and examination';
+  const hint = complete ? 'Click Get Result to load the result for this selection.' : `${need}, then click Get Result.`;
+
+  // Nothing is requested until Get Result is clicked: `submitted` is what useResults fetches, and null keeps it idle.
+  const r = useResults(submitted?.pin, submitted?.req);
+  const loading = !!submitted && r.status === 'loading';
   const label = ex?.label ?? 'Selected';
+
+  const submit = e => {
+    e.preventDefault();
+    if (loading) return;
+    const q = parseStudentPIN(pin); // trims, upper-cases and checks the PIN format; the API re-checks it and the returned sheet
+    setPinError(q.ok ? '' : q.error.message);
+    setFormError(complete ? '' : `${need}.`);
+    if (!q.ok) { pinRef.current?.focus(); return; }
+    if (!complete) return;
+    setPin(q.pin);
+    if (submitted) { r.reload(); return; } // nothing was edited since the last request: fetch it again
+    setSubmitted({ pin: q.pin, req: isSem ? { scheme, semester, exam, passType, examMonthYearId: Number(monthYear) } : { scheme, semester, exam } });
+  };
 
   return <>
     <Head p={p} />
-    <form onSubmit={e => e.preventDefault()} className="card grid gap-3 sm:grid-cols-2">
+    <form onSubmit={submit} noValidate className="card grid gap-3 sm:grid-cols-2">
       <Select label="Scheme" value={scheme} onChange={changeScheme} placeholder="Select scheme" options={SBTET_SCHEMES.map(s => ({ value: s.key, label: s.label }))} />
-      <Select label="Semester" value={semester} onChange={e => setSemester(e.target.value)} placeholder="Select semester" options={sch.semesters.map(s => ({ value: s.label, label: s.label }))} />
+      <Select label="Semester" value={semester} onChange={changeSemester} placeholder="Select semester" options={sch.semesters.map(s => ({ value: s.label, label: s.label }))} />
       <Select label="Examination" value={exam} onChange={changeExam} placeholder="Select examination" options={EXAMS.map(x => ({ value: x.key, label: x.label }))} />
-      <label className="block text-sm font-medium">PIN
-        <input value={p.pin} readOnly aria-readonly="true" className={`${SELECT} bg-slate-50 text-mute`} /></label>
+      <div>
+        <label className="block text-sm font-medium">PIN
+          <input ref={pinRef} value={pin} onChange={changePin} autoComplete="off" spellCheck={false} placeholder="e.g. 24005-CS-001" aria-invalid={!!pinError}
+            aria-describedby={pinError ? 'results-pin-error results-pin-note' : 'results-pin-note'} className={SELECT} /></label>
+        {pinError && <p id="results-pin-error" role="alert" className="mt-1 text-sm text-red-600">{pinError}</p>}
+        <p id="results-pin-note" className="mt-1 text-xs text-mute">The PIN only chooses which result to look up. It does not verify who you are.</p>
+      </div>
       {isSem && <>
-        <Select label="Exam Pass Type" value={passType} onChange={e => setPassType(e.target.value)} placeholder="Select pass type" options={PASS_TYPES.map(x => ({ value: x.key, label: x.label }))} />
-        <Select label="Month / Year of Exam" value={monthYear} onChange={e => setMonthYear(e.target.value)} placeholder="Select month / year" options={EXAM_MONTH_YEARS.map(x => ({ value: String(x.id), label: x.label }))} />
+        <Select label="Exam Pass Type" value={passType} onChange={e => { setPassType(e.target.value); touch(); }} placeholder="Select pass type" options={PASS_TYPES.map(x => ({ value: x.key, label: x.label }))} />
+        <Select label="Month / Year of Exam" value={monthYear} onChange={e => { setMonthYear(e.target.value); touch(); }} placeholder="Select month / year" options={EXAM_MONTH_YEARS.map(x => ({ value: String(x.id), label: x.label }))} />
       </>}
+      <div className="flex flex-wrap items-center gap-3 sm:col-span-2">
+        <button type="submit" disabled={loading} aria-busy={loading} className="btn-primary disabled:cursor-not-allowed disabled:opacity-60">
+          {loading && <RefreshCw size={16} className="animate-spin" aria-hidden="true" />}{loading ? 'Loading…' : 'Get Result'}</button>
+        {formError && <p role="alert" className="text-sm text-red-600">{formError}</p>}
+      </div>
     </form>
     <div className="mt-4">
-      {!req ? <p className="text-sm text-mute">{isSem ? 'Choose the semester, pass type and month / year of the exam to see the result.' : 'Choose a scheme, semester and examination to see the result.'}</p>
+      {!submitted ? <p className="text-sm text-mute">{hint}</p>
         : r.status === 'loading' ? <Skeleton />
         : r.status === 'error' ? <Problem error={r.error} label={label} semester={semester} onRetry={r.reload} />
         : r.status === 'ready' ? <Sheet d={r.data} label={r.data.exam ?? label} /> : null}
