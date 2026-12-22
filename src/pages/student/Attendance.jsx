@@ -3,8 +3,8 @@ import { motion } from 'framer-motion';
 import { AlertTriangle, CheckCircle2, RefreshCw, WifiOff } from 'lucide-react';
 import { useStudent } from '../../context/StudentContext';
 import { useAttendance } from '../../hooks/useAttendance';
-import { MIN_ATTENDANCE, attendanceForecast, formatPercent, formatUpdated, pickDefaultMonth } from '../../data/academic/attendance';
-import { ContextBar } from './Dashboard';
+import { MIN_ATTENDANCE, attendanceForecast, formatPercent, pickDefaultMonth } from '../../data/academic/attendance';
+import ContextBar from '../../components/common/ContextBar';
 
 const WEEK = ['S', 'M', 'T', 'W', 'T', 'F', 'S'];
 const CELL = {
@@ -16,21 +16,21 @@ const CELL = {
 const LABEL = { present: 'Present', absent: 'Absent' };
 
 const ERRORS = {
-  NETWORK: ['Can’t reach the attendance service', 'The attendance backend is not reachable. Make sure it is running, then tap Retry.'],
+  NETWORK: ['Can’t reach the attendance service', 'Check your connection, then tap Retry.'],
   TIMEOUT: ['SBTET is taking too long', 'The attendance server did not answer in time. Please try again in a moment.'],
   UPSTREAM: ['SBTET server not responding', 'The attendance server of SBTET is unavailable right now. Please try again later.'],
   NOT_FOUND: ['No attendance found', 'SBTET has no attendance record for this PIN yet.'],
   NO_DATA: ['No attendance published yet', 'Attendance for this PIN has not been published yet.'],
 };
 
-const Head = ({ p, sub }) => <div className="mb-5"><h1 className="mb-2 text-2xl font-bold text-navy">Attendance</h1><ContextBar p={p} />{sub && <p className="mt-2 text-xs text-mute">{sub}</p>}</div>;
+const Head = ({ p }) => <div className="mb-5"><h1 className="mb-2 text-2xl font-bold text-navy">Attendance</h1><ContextBar p={p} /></div>;
 
 function Skeleton() {
   return <div className="space-y-4" role="status" aria-label="Loading attendance"><div className="card h-40 animate-pulse bg-slate-100" /><div className="grid grid-cols-2 gap-3 lg:grid-cols-4">{[0, 1, 2, 3].map(i => <div key={i} className="card h-20 animate-pulse bg-slate-100" />)}</div><div className="card h-64 animate-pulse bg-slate-100" /></div>;
 }
 
 function ErrorBox({ error, onRetry }) {
-  const [title, text] = ERRORS[error?.code] || ['Couldn’t load attendance', error?.message || 'Something went wrong. Please try again.'];
+  const [title, text] = ERRORS[error?.code] || ['Couldn’t load attendance', 'Something went wrong. Please try again.'];
   const Icon = error?.code === 'NETWORK' ? WifiOff : AlertTriangle;
   return <div role="alert" className="card flex flex-col items-start gap-3 border-amber-200 bg-amber-50 sm:flex-row sm:items-center"><Icon className="shrink-0 text-amber-600" /><div className="flex-1"><p className="font-semibold text-navy">{title}</p><p className="text-sm text-mute">{text}</p></div><button onClick={onRetry} className="btn-ghost"><RefreshCw size={16} />Retry</button></div>;
 }
@@ -76,10 +76,9 @@ export default function Attendance() {
 
   // `sel` is only the month the student clicked. Until then (and whenever that month is not in freshly loaded data) the calendar opens on the current month, else the closest one.
   const { student, summary, months } = data, m = months.find(x => x.key === sel) || pickDefaultMonth(months);
-  const upd = formatUpdated(summary.updatedAt);
   return <>
-    <Head p={p} sub={`Source: TS SBTET${upd ? ` · last updated ${upd}` : ''}${student.name ? ` · ${student.name}` : ''}${student.attendeeId ? ` (${student.attendeeId})` : ''}`} />
-    {student.transferred && <div role="status" className="mb-4 rounded-xl border border-amber-300 bg-amber-50 p-3 text-sm">SBTET marks this record as transferred. Contact the college office if the figures look wrong.</div>}
+    <Head p={p} />
+    {student.transferred && <div role="status" className="mb-4 rounded-xl border border-amber-300 bg-amber-50 p-3 text-sm">Your record is marked as transferred. Contact the college office if the figures look wrong.</div>}
     <div className="space-y-4">
       <Summary s={summary} />
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">{[
@@ -88,12 +87,11 @@ export default function Attendance() {
         ['Semester total days', summary.totalWorkingDays ?? '—'],
         ['Of full semester', formatPercent(summary.totalPercentage)],
       ].map(([l, v]) => <div key={l} className="card"><p className="text-sm text-mute">{l}</p><p className="text-2xl font-bold text-navy">{v}</p></div>)}</div>
-      {student.semester && <p className="text-xs text-mute">SBTET record: {[student.semester, student.scheme].filter(Boolean).join(' · ')}</p>}
       {months.length ? <>
         <div className="flex flex-wrap gap-2" role="group" aria-label="Choose month">{months.map(x => <button key={x.key} type="button" aria-pressed={x.key === m.key} onClick={() => setSel(x.key)} className={`rounded-full border px-3 py-1 text-sm font-medium ${x.key === m.key ? 'border-navy bg-navy text-white' : 'border-slate-300 bg-white text-ink hover:border-brand'}`}>{x.name.slice(0, 3)} {x.year}</button>)}</div>
         <MonthCalendar m={m} />
       </> : <div className="card text-sm text-mute">No day-wise records have been published yet.</div>}
-      <button onClick={reload} className="btn-ghost"><RefreshCw size={16} />Refresh from SBTET</button>
+      <button onClick={reload} className="btn-ghost"><RefreshCw size={16} />Refresh</button>
     </div>
   </>;
 }

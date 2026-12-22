@@ -91,6 +91,6 @@ export default function MarksCard({ d }) {
 
     <p className="mc-legend"><b>Abbreviations:</b> {ABBREVIATIONS}</p>
     <p className="mc-time" />
-    <p className="mc-note">Printed from the college portal using data returned by TS SBTET. This printout is not an official SBTET document.</p>
+    <p className="mc-note">Printed from the college portal. This printout is not an official SBTET document.</p>
   </article></div>, document.body);
 }

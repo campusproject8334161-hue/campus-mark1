@@ -4,7 +4,7 @@ import { useStudent } from '../../context/StudentContext';
 import { useResults } from '../../hooks/useResults';
 import { parseStudentPIN } from '../../data/academic/studentClassification';
 import { EXAMS, EXAM_MONTH_YEARS, PASS_TYPES, SBTET_SCHEMES, cellText, cellTone, examByKey, schemeByKey, schemeKeyFor, isMidExam } from '../../data/academic/results';
-import { ContextBar } from './Dashboard';
+import ContextBar from '../../components/common/ContextBar';
 import MarksCard, { printMarksCard } from './MarksCard';
 
 const SBTET_SITE = 'https://www.sbtet.telangana.gov.in/';
@@ -22,14 +22,14 @@ function Problem({ error, label, semester, onRetry }) {
   const c = error?.code;
   const unavailable = ['SOURCE_NOT_CONFIGURED', 'NOT_FOUND'].includes(c);
   const [title, text] = {
-    SOURCE_NOT_CONFIGURED: [`${label} results aren’t available in the portal yet`, 'This result type has not been connected to SBTET yet. You can view it on the official SBTET website.'],
+    SOURCE_NOT_CONFIGURED: [`${label} results aren’t available in the portal yet`, 'This result type can be viewed on the official SBTET website.'],
     NOT_FOUND: [`No ${label} result found${semester ? ` for ${semester}` : ''}`, 'SBTET has no result for this PIN and selection: it may not be published yet, or SBTET does not offer this combination. Check the selection, or try the official SBTET website.'],
     INVALID_PIN: ['Invalid PIN', 'The PIN was rejected. Log out and log in again with a valid PIN.'],
     INVALID_REQUEST: ['Invalid selection', error?.message || 'Please choose the options again.'],
-    NETWORK: ['Can’t reach the results service', 'The backend is not reachable. Make sure it is running, then tap Retry.'],
+    NETWORK: ['Can’t reach the results service', 'Check your connection, then tap Retry.'],
     TIMEOUT: ['SBTET is taking too long', 'The results server did not answer in time. Please try again.'],
     UPSTREAM: ['SBTET server not responding', 'The SBTET results server is unavailable right now. Please try again later.'],
-  }[c] || ['Couldn’t load results', error?.message || 'Something went wrong. Please try again.'];
+  }[c] || ['Couldn’t load results', 'Something went wrong. Please try again.'];
   const Icon = c === 'NETWORK' ? WifiOff : AlertTriangle;
   const noRetry = c === 'SOURCE_NOT_CONFIGURED';
   return <div role="alert" className="card flex flex-col items-start gap-3 border-amber-200 bg-amber-50 sm:flex-row sm:items-center">
@@ -44,7 +44,7 @@ function Sheet({ d, label }) {
   // A Mid sheet whose only extra detail is the college code has nothing worth a section (the marks card still prints the code).
   const showOther = d.otherDetails.length > 0 && !(isMidExam(d.exam) && d.otherDetails.every(s => s.label === 'College Code'));
   return <div className="space-y-4">
-    <div><h2 className="font-semibold text-navy">{[d.scheme, d.semester, label, d.examMonthYear].filter(Boolean).join(' · ')}</h2><p className="text-xs text-mute">PIN {d.pin} · Source: TS SBTET</p></div>
+    <div><h2 className="font-semibold text-navy">{[d.scheme, d.semester, label, d.examMonthYear].filter(Boolean).join(' · ')}</h2><p className="text-xs text-mute">PIN {d.pin}</p></div>
     {d.info.length > 0 && <dl className="card grid gap-x-6 gap-y-3 sm:grid-cols-2">{d.info.map(s => <div key={s.label}><dt className="text-xs text-mute">{s.label}</dt><dd className="font-medium text-navy">{cellText(s.value)}</dd></div>)}</dl>}
     {d.summary.length > 0 && <dl className="grid grid-cols-2 gap-3 lg:grid-cols-4">{d.summary.map(s => <div key={s.label} className="card"><dt className="text-sm text-mute">{s.label}</dt><dd className={`text-xl font-bold ${TONE[cellTone(s.value)] || 'text-navy'}`}>{cellText(s.value)}</dd></div>)}</dl>}
     <div className="overflow-x-auto rounded-2xl bg-white shadow-sm">
@@ -53,7 +53,7 @@ function Sheet({ d, label }) {
         <tbody>{d.rows.map((r, i) => <tr key={i} className="border-t">{d.columns.map(c => <td key={c.key} className={`p-3 ${ALIGN[c.align]} ${TONE[cellTone(r[c.key])] || ''}`}>{cellText(r[c.key])}</td>)}</tr>)}</tbody>
       </table>
     </div>
-    {showOther && <details className="card text-sm"><summary className="cursor-pointer font-medium text-navy">Other details from SBTET</summary>
+    {showOther && <details className="card text-sm"><summary className="cursor-pointer font-medium text-navy">Other details</summary>
       <dl className="mt-3 grid gap-x-6 gap-y-2 sm:grid-cols-2">{d.otherDetails.map(s => <div key={s.label}><dt className="text-xs text-mute">{s.label}</dt><dd>{cellText(s.value)}</dd></div>)}</dl></details>}
   </div>;
 }
@@ -61,7 +61,7 @@ function Sheet({ d, label }) {
 // Consolidated result: header, overall CGPA / credits, then one block per semester (subjects + that semester's totals). Same table look as Sheet.
 function Consolidated({ d }) {
   return <div className="space-y-5">
-    <div><h2 className="font-semibold text-navy">Consolidated Result</h2><p className="text-xs text-mute">PIN {d.pin} · Source: TS SBTET</p></div>
+    <div><h2 className="font-semibold text-navy">Consolidated Result</h2><p className="text-xs text-mute">PIN {d.pin}</p></div>
     {d.info.length > 0 && <dl className="card grid gap-x-6 gap-y-3 sm:grid-cols-2">{d.info.map(s => <div key={s.label}><dt className="text-xs text-mute">{s.label}</dt><dd className="font-medium text-navy">{cellText(s.value)}</dd></div>)}</dl>}
     {d.summary.length > 0 && <dl className="grid grid-cols-2 gap-3 lg:grid-cols-4">{d.summary.map(s => <div key={s.label} className="card"><dt className="text-sm text-mute">{s.label}</dt><dd className="text-xl font-bold text-navy">{cellText(s.value)}</dd></div>)}</dl>}
     {d.semesters.map(s => <section key={s.semId ?? s.semester} aria-label={`${s.semester} results`} className="space-y-2">
@@ -77,7 +77,7 @@ function Consolidated({ d }) {
           </table>
         </div>}
     </section>)}
-    {d.otherDetails.length > 0 && <details className="card text-sm"><summary className="cursor-pointer font-medium text-navy">Other details from SBTET</summary>
+    {d.otherDetails.length > 0 && <details className="card text-sm"><summary className="cursor-pointer font-medium text-navy">Other details</summary>
       <dl className="mt-3 grid gap-x-6 gap-y-2 sm:grid-cols-2">{d.otherDetails.map(s => <div key={s.label}><dt className="text-xs text-mute">{s.label}</dt><dd>{cellText(s.value)}</dd></div>)}</dl></details>}
   </div>;
 }
