@@ -15,6 +15,9 @@ const INFO_WIDTHS = [16.5, 33.2, 10.5, 6.9, 21.9, 11];
 const COLLEGE_WIDTHS = [31.4, 68.6];
 const MARK_WIDTHS = [8, 18.1, 8.8, 5.4, 5.7, 7.3, 5, 8.2, 5.6, 9.5, 8.8, 9.6];
 
+// Column widths follow the columns actually printed: a Mid card has no COURSE CREDITS (index 2) or CREDITS EARNED (index 10).
+const markWidths = columns => (columns.some(c => c.key === 'MaxCredits') ? MARK_WIDTHS : MARK_WIDTHS.filter((_, i) => i !== 2 && i !== 10));
+
 const reset = () => { document.body.classList.remove(BODY_CLASS); document.getElementById(STYLE_ID)?.remove(); };
 
 // 21-12-2026 19:04:51 GMT+0530 (India Standard Time), taken at the moment of printing.
@@ -83,7 +86,7 @@ export default function MarksCard({ d }) {
     </> : <>
       <Grid fields={m.fields.slice(0, 6)} widths={INFO_WIDTHS} />
       <Grid fields={m.fields.slice(6)} widths={COLLEGE_WIDTHS} />
-      <Marks columns={m.columns} rows={m.rows} totals={m.totals} widths={MARK_WIDTHS} />
+      <Marks columns={m.columns} rows={m.rows} totals={m.totals} widths={markWidths(m.columns)} />
     </>}
 
     <p className="mc-legend"><b>Abbreviations:</b> {ABBREVIATIONS}</p>

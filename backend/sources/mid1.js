@@ -42,6 +42,10 @@ export function buildTable(report) {
   return { columns: used.map(k => ({ key: k, label: labelFor(k) })), rows: rows.map(r => Object.fromEntries(used.map(k => [k, r[k] ?? null]))) };
 }
 
+// Mid exams carry no meaningful credits, so SBTET's credit fields (MaxCredits, CreditsGained) are dropped from Mid-1 / Mid-2 rows.
+// Semester results use buildTable directly and keep them.
+const withoutCredits = r => (r && typeof r === 'object' && !Array.isArray(r) ? Object.fromEntries(Object.entries(r).filter(([k]) => !/credit/i.test(k))) : r);
+
 // Header details shown above the table. A value is shown only if SBTET returned it. All keys below are confirmed from captures.
 const USED = new Set(['pin', 'studentname', 'branchname', 'branchcode', 'collegename', 'sem', 'examtype', 'exammonthyear']);
 export function buildInfo(info, requestedPin) {
@@ -77,7 +81,7 @@ export default {
     const report = ci(body, 'studentWiseReport'), infoRaw = ci(body, 'studentInfo');
     if (report === undefined && infoRaw === undefined) throw new Error(`no studentWiseReport/studentInfo (keys: ${Object.keys(body).join(',')})`);
     if (report !== undefined && report !== null && !Array.isArray(report)) throw new Error('studentWiseReport is not a list');
-    const { columns, rows } = buildTable(report || []);
+    const { columns, rows } = buildTable((report || []).map(withoutCredits));
     if (!rows.length) return null;
     const info = infoObject(infoRaw) || {};
     const b = buildInfo(info, pin);

@@ -39,7 +39,7 @@ React 18, Vite 5, Tailwind CSS 3, React Router 6, Lucide React, Framer Motion. P
 ## 5. Development status
 | Area | Status |
 |---|---|
-| Public website (12 pages) | Completed (placeholder content, shared page template) |
+| Public website | Completed: college text, intake, fees, committees and notifications from the official home page (`src/data/officialData.js`); photos, events and research are still placeholders |
 | Student portal pages | Completed with personalisation |
 | PIN parsing and classification | Completed, tested |
 | C-24 curriculum (CSE, ECE, EEE, ME, CE, ES) | Partially complete: subject lists loaded; units, exam schemes and most credits missing |
@@ -62,7 +62,8 @@ src/
   components/common/   Toast, Page helpers
   context/             StudentContext (PIN -> academic profile)
   data/
-    collegeData.js     public-site placeholder data
+    officialData.js    content from the official college website
+    collegeData.js     menus, departments, stats; placeholder events and photos
     studentData.js     legacy demo data (services list)
     academic/          branches, regulations, academicCalendar, studentClassification, curricula, c24/, c26/
     students/          demoStudents, staff (demo), targeted notifications
@@ -190,3 +191,40 @@ The browser only talks to our backend; the official SBTET requests are made serv
 - **Modules affected:** student Dashboard, student layout, login, public layout; README sections 2 and 9.
 - **Known limit:** recent PINs stay in the browser until removed, so on a shared computer use Clear.
 - **Pending:** run `npm run build`; browser check of the fullscreen fade, the Recent PINs chips and the More dropdown.
+
+
+## Faculty directory
+
+- `/faculty` lists everyone with search by name and department filters. `/departments/<slug>` shows one department's faculty.
+- Single source: `src/data/faculty/facultyData.js` (people) and `facultyDepartments.js` (categories). UI is in `src/components/faculty/`.
+- Data check: `node test-faculty.mjs` (also part of `npm test`).
+
+### Data source
+
+"INSTITUTION STAFF SETAILS 2025-26.xlsx", gazetted teaching staff tab (49 people): https://docs.google.com/spreadsheets/d/1h1HT4X33l-gRdim0Q5GwPosyVJO8JPQt/edit
+
+### Not collected or unverified
+
+- The "KEY LIST NON GAZ" tab could not be read, so non-gazetted and general office staff are missing.
+- The official website (https://gptnzbd.dte.telangana.gov.in/) could not be fetched, so nothing is cross-checked against it.
+- No email, phone or photo was found.
+- Principal: the sheet says P.BHARATHI. An older page (http://polytechnicts.cgg.gov.in/nizamabad.edu) names Ch.SriRam Kumar. The sheet is used.
+- A Head of Section is listed only for Electrical and Electronics.
+- No section for Semiconductor Technology or Embedded Systems.
+- M.SAMATHA is "Lecturer in CSE" but listed under General Section, and is kept there.
+- Check against the original sheet: the spelling "V.LAXMI NARSAIAHAI", and P. RAJANNA's joining date at the institution being earlier than the department joining date.
+- The homepage statistics now show diploma programmes, intake, campus area and years.
+
+## Official website content (2026-12-22)
+
+- **Provided:** text of the official home page, pasted by the project owner.
+- **Implemented:** new `src/data/officialData.js`; About, Academics, Infrastructure, Admissions, Achievements, Alumni and a new `/notifications` page; home About, Principal, statistics and notifications; department intake; grievance and channel links on Contact; placeholder office email removed.
+- **Also in this round:** in-charge HoDs with mobiles on department pages, Contact page address and phone, `/gallery` page with full-screen viewer, now also used on the home page.
+- **To confirm with the college:**
+  - Hostel capacity: the page's introduction says 250 boys and 150 girls, its hostel list says 300 and 230 (the list is used).
+  - The RTI section names Government Polytechnic Mahabubnagar, so it was left out.
+  - No diploma intake is listed for Semiconductor Technology (the department page is kept).
+  - CSE NBA accreditation is listed only until 2026.
+- **Not available:** college photos, logo, event dates and notification dates.
+- **Pending:** run `npm test` and `npm run build`; browser check. Student portal notifications are still demo data.
+

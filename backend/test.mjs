@@ -32,6 +32,12 @@ const up = http.createServer((req, res) => {
     if (semMode === 'empty') return res.end(JSON.stringify([{ studentWiseReport: [], studentInfo: [{ Pin: pin.toUpperCase(), StudentName: 'X' }] }]));
     if (semMode === 'otherpin') { const f = fx('semester-c24'); f[0].studentInfo[0].Pin = '24005-CS-099'; return res.end(JSON.stringify(f)); }
     if (semMode === 'shape') return res.end(JSON.stringify([{ nothing: 1 }]));
+    if (['nomark', 'badmark', 'ownmonth', 'blankmonth'].includes(semMode)) { const f = echo(fx('semester-c24'), pin);
+      if (semMode === 'nomark') f[0].studentWiseReport[1].SubjectTotal = null;
+      if (semMode === 'badmark') f[0].studentWiseReport[1].SubjectTotal = 'AB';
+      if (semMode === 'ownmonth') f[0].studentInfo[0].ExamMonthYear = 'NOV-2024';
+      if (semMode === 'blankmonth') f[0].studentInfo[0].ExamMonthYear = '  ';
+      return res.end(JSON.stringify(f)); }
     return res.end(JSON.stringify(echo(fx(sp.get('StudentTypeId') === '2' ? 'semester-c24-backlog' : 'semester-c24'), pin))); }
   if (req.url.startsWith('/res/GetC18MidStudentWiseReport')) { repUrls.push(req.url); const pin = new URL(req.url, 'http://x').searchParams.get('Pin');
     if (repMode === 'c24' && new URL(req.url, 'http://x').searchParams.get('ExamTypeId') === '2') return res.end(JSON.stringify(echo(fx(pin.toUpperCase().includes('-SCT-') ? 'mid2-c26-empty' : 'mid2-c24'), pin)));
@@ -106,7 +112,8 @@ t('B0 shipped registry: Mid1 (1), Mid2 (2) and Semester (5)', JSON.stringify(Obj
   t('B3 Mid-1 does not send Semester-only params', !/ExamMonthYearId|StudentTypeId/.test(u.search));
   t('B4 PIN, branch (with code), college, semester, examination, month/year shown', g('PIN') === '24005-CS-033' && g('Branch Name') === 'COMPUTER SCIENCE AND ENGINEERING (CS)' && g('College Name') === 'GOVT POLYTECHNIC,NIZAMABAD' && g('Semester') === '1SEM' && g('Examination') === 'Mid-1' && g('Examination Month & Year') === 'SEP-2024-C24');
   t('B5 NULL mark stays null (never 0); a real "0" stays "0"; marks exact', d.rows[2].MID1_MARKS === null && d.rows[3].MID1_MARKS === '0' && d.rows[1].MID1_MARKS === '16.5' && d.rows[0].MID1_MARKS === '16');
-  t('B6 columns: all-null ones left out; friendly labels', JSON.stringify(d.columns.map(c => c.label)) === '["Subject Code","Subject Name","Mid-1 Marks","Max Credits"]');
+  t('B6 columns: all-null ones left out; friendly labels', JSON.stringify(d.columns.map(c => c.label)) === '["Subject Code","Subject Name","Mid-1 Marks"]');
+  t('B6b no credit data in Mid-1 rows', d.rows.every(x => !Object.keys(x).some(k => /credit/i.test(k))));
   t('B7 CollegeCode kept under otherDetails', JSON.stringify(d.otherDetails) === '[{"label":"College Code","value":"005"}]');
   t('B8 lower-case PIN in our request works', (await get(R('24005-cs-033', C24))).s === 200); }
 { repMode = 'minimal'; const r = await get(R('24005-CS-080', C24)); const g = l => r.b.data.info.find(x => x.label === l).value;
@@ -144,7 +151,7 @@ const M2 = 'scheme=c24&semester=1SEM&exam=mid2';
 { const k = repUrls.length; const r = await get(R('24005-CS-033', M2)); const d = r.b.data, u = sp(repUrls.at(-1));
   t('M1 C24 Mid-2 => 200 + sheet', r.s === 200 && d.exam === 'Mid-2' && d.rows.length === 4 && repUrls.length === k + 1);
   t('M2 SBTET request: Mid endpoint with ExamTypeId=2', u.pathname === '/res/GetC18MidStudentWiseReport' && u.search === '?ExamTypeId=2&Pin=24005-cs-033&SchemeId=11&SemYearId=1', u.search);
-  t('M3 Mid-2 columns', JSON.stringify(d.columns.map(c => c.label)) === '["Subject Code","Subject Name","Mid-2 Marks","Max Credits"]');
+  t('M3 Mid-2 columns', JSON.stringify(d.columns.map(c => c.label)) === '["Subject Code","Subject Name","Mid-2 Marks"]' && d.rows.every(x => !Object.keys(x).some(k => /credit/i.test(k))));
   t('M4 Mid-2 marks exact', d.rows[0].MID2_MARKS === '13' && d.rows[1].MID2_MARKS === '7.5' && d.rows[2].MID2_MARKS === null && d.rows[3].MID2_MARKS === '0'); }
 { const r = await get(R('26005-SCT-001', 'scheme=c26&semester=1YR&exam=mid2'));
   t('M6 unpublished Mid-2 (studentWiseReport: [] with studentInfo present) => 404 NOT_FOUND, no blank sheet', r.s === 404 && r.b.error.code === 'NOT_FOUND' && /Mid-2/.test(r.b.error.message) && /1YR/.test(r.b.error.message) && !r.b.data);
@@ -160,7 +167,8 @@ semMode = 'ok';
   t('S4 marks/grades/result exactly as SBTET gives them', d.rows[0].EndSemMarks === '24' && d.rows[0].HybridGrade === 'B+' && d.rows[0].SubjectTotal === '73' && d.rows[0].Result === 'P' && d.rows[1].MID1_MARKS === '16.5' && d.rows[0].CreditsGained === '2.50');
   t('S5 a null mark stays null (never 0)', d.rows[2].MID1_MARKS === null);
   t('S6 activity row (Rubrics) appended after the subjects', d.rows.length === 4 && d.rows[3].SubjectName === 'Rubrics' && d.rows[3].HybridGrade === 'P' && d.rows[3].MID1_MARKS === null);
-  t('S7 summary strip: SGPA, CGPA, Result, Session (array of {label,value}, in that order)', JSON.stringify(d.summary) === '[{"label":"SGPA","value":8.13},{"label":"CGPA","value":8.13},{"label":"Result","value":"Pass"},{"label":"Session","value":"C24-DEC-2024"}]', JSON.stringify(d.summary));
+  t('S7 summary strip: SGPA, CGPA, Total Marks (73+68+43), Result; no Session card', JSON.stringify(d.summary) === '[{"label":"SGPA","value":8.13},{"label":"CGPA","value":8.13},{"label":"Total Marks","value":184},{"label":"Result","value":"Pass"}]', JSON.stringify(d.summary));
+  t('S7b null ExamMonthYear filled from the requested session (87)', d.info.find(x => x.label === 'Examination Month & Year').value === 'C24-DEC-2024');
   const od = Object.fromEntries(d.otherDetails.map(x => [x.label, x.value]));
   t('S8 credits and totals moved to other details', od['SGPA Total Points'] === 162.5 && od['CGPA Total Credits'] === 20 && od['Total Credits'] === 20 && od['Total Credits Earned'] === 20 && od['Cumulative Max Credits'] === 20 && od['Cumulative Grade Points Gained'] === 162.5, JSON.stringify(od));
   t('S9 the implausible TotalSubjects (726.0) is NOT shown anywhere', ![...d.summary, ...d.otherDetails, ...d.info].some(x => /total subjects/i.test(x.label)) && !JSON.stringify(d.rows).includes('726'));
@@ -169,7 +177,8 @@ semMode = 'ok';
   t('S11 C24 1SEM Backlog, DEC-2025-SUPPLY => 200', r.s === 200 && r.b.ok && d.passType === 'backlog' && d.examMonthYear === 'DEC-2025-SUPPLY' && d.rows.length === 2);
   t('S12 Backlog request: ExamMonthYearId=96 and StudentTypeId=2', u.search === '?ExamMonthYearId=96&ExamTypeId=5&Pin=24005-cs-002&SchemeId=11&SemYearId=1&StudentTypeId=2', u.search);
   t('S13 Backlog sheet: F stays F; SemId column present', d.rows[1].Result === 'F' && d.rows[1].HybridGrade === 'F' && d.rows[1].EndSemMarks === '2.5' && d.columns.some(c => c.key === 'SemId'));
-  t('S14 Backlog summary from C18suppleGradeInfo: Supply Result + Session, no invented SGPA/CGPA', JSON.stringify(d.summary) === '[{"label":"Supply Result","value":"Promoted"},{"label":"Session","value":"DEC-2025-SUPPLY"}]', JSON.stringify(d.summary));
+  t('S14 Backlog summary: Total Marks of the returned subjects (50+28) + Supply Result, no invented SGPA/CGPA, no Session', JSON.stringify(d.summary) === '[{"label":"Total Marks","value":78},{"label":"Supply Result","value":"Promoted"}]', JSON.stringify(d.summary));
+  t('S14b null ExamMonthYear filled from the requested session (96)', d.info.find(x => x.label === 'Examination Month & Year').value === 'DEC-2025-SUPPLY');
   t('S15 Backlog: null Semester/Examination in studentInfo stay empty', d.info.find(x => x.label === 'Semester').value === null && d.info.find(x => x.label === 'Examination').value === null);
   const od = Object.fromEntries(d.otherDetails.map(x => [x.label, x.value]));
   t('S16 Backlog credits and cumulative credits kept under other details', od['Total Credits'] === '5.00' && od['Credits Gained'] === '6.00' && od['Cumulative Credits Gained'] === 86, JSON.stringify(od)); }
@@ -180,6 +189,13 @@ semMode = 'ok';
   const c = await get(R('26005-SCT-001', SM(104, 'regular', '1YR', 'c26'))); t('S19 C26 1YR Semester is forwarded (SchemeId 12, SemYearId 11) and the fixture answer is PIN-checked', semUrls.length === k + 3 && sp(semUrls.at(-1)).searchParams.get('SchemeId') === '12' && sp(semUrls.at(-1)).searchParams.get('SemYearId') === '11' && c.s === 200, String(c.s)); }
 { const k = semUrls.length; await get(R('24005-CS-120', SM(87))); await get(R('24005-CS-120', SM(87))); await get(R('24005-CS-120', SM(88))); await get(R('24005-CS-120', SM(87, 'backlog')));
   t('S20 cache key includes pass type and month/year (4 calls, 3 unique queries)', semUrls.length === k + 3, String(semUrls.length - k)); }
+
+// Total Marks and month/year edge cases
+for (const [mode_, p, name, total, month] of [['nomark', '24005-CS-170', 'a missing subject total => Total Marks null', null, 'C24-DEC-2024'], ['badmark', '24005-CS-171', 'a non-numeric subject total => Total Marks null', null, 'C24-DEC-2024'],
+  ['ownmonth', '24005-CS-172', "SBTET's own month/year is kept", 184, 'NOV-2024'], ['blankmonth', '24005-CS-173', 'a blank month/year uses the session label', 184, 'C24-DEC-2024']]) {
+  semMode = mode_; const r = await get(R(p, SM(87))); const d = r.b.data;
+  t(`S21 ${name}`, r.s === 200 && d.summary.find(x => x.label === 'Total Marks').value === total && d.info.find(x => x.label === 'Examination Month & Year').value === month, JSON.stringify(d?.summary)); }
+semMode = 'ok';
 
 // SBTET HTML pages => clean 404 (never a JSON-parse crash, never a 502 "unreadable")
 { semMode = 'reject'; const r = await get(R('24005-CS-060', SM(87))); t('H1 firewall "Request Rejected" page (HTTP 200) => 404 NOT_FOUND', r.s === 404 && r.b.error.code === 'NOT_FOUND' && /Semester Examination/.test(r.b.error.message) && /C-24/.test(r.b.error.message));

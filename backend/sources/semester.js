@@ -6,7 +6,7 @@
 // Reply: a ONE-ELEMENT ARRAY [ { studentWiseReport, studentInfo, branchSubjectGradeInfo, studentSGPACGPAInfo, studentActvities,
 //   studentSubjectTotal, CumulativeGradeInfo, C18suppleGradeInfo, C18SemInfo } ]. SBTET's own spelling "studentActvities" is kept.
 //
-// WHAT IS SHOWN: every subject row (all non-empty columns) + activity rows (e.g. Rubrics), the header details, SGPA / CGPA / Result / Supply Result / Session
+// WHAT IS SHOWN: every subject row (all non-empty columns) + activity rows (e.g. Rubrics), the header details, SGPA / CGPA / Total Marks / Result / Supply Result
 // as summary cards, and the remaining totals (credits, cumulative info) under "Other details". WHAT IS DELIBERATELY LEFT OUT: studentSubjectTotal.TotalSubjects
 // (the capture shows 726.0, which is not a subject count and would mislead), branchSubjectGradeInfo (per-subject grade cut-off bands)
 // and C18SemInfo (a list of semesters). Say so if you want any of them added.
@@ -14,6 +14,7 @@
 // EXAM SESSION: ExamMonthYearId comes from the portal's "Month / Year of Exam" dropdown (verified list in src/data/academic/sbtetSchemes.js).
 // SBTET answers combinations it does not offer (e.g. C-26 1YR Semester right now) with an HTML page; the resolver turns that into a 404.
 import { resultsBase } from '../util.js';
+import { examMonthYearById } from '../../src/data/academic/sbtetSchemes.js';
 import { buildTable, buildInfo, humanize } from './mid1.js';
 
 const ci = (o, name) => { for (const k of Object.keys(o || {})) if (k.toLowerCase() === name.toLowerCase()) return o[k]; };
@@ -29,6 +30,14 @@ const label = k => LABELS[k] ?? humanize(k);
 const pair = (lbl, v) => (isScalar(v) && present(v) ? [{ label: lbl, value: clean(v) }] : []);
 const rest = (obj, skip) => Object.entries(obj || {}).filter(([k]) => !skip.includes(k) && isScalar(obj[k]) && present(obj[k])).map(([k, v]) => ({ label: label(k), value: clean(v) }));
 
+// A mark is a non-negative number, or a string holding one. Anything else (null, '', 'AB') is not a number and is never counted as 0.
+const toMark = v => (typeof v === 'number' ? (Number.isFinite(v) && v >= 0 ? v : null) : typeof v === 'string' && /^\s*\d+(\.\d+)?\s*$/.test(v) ? Number(v) : null);
+// Sum of SubjectTotal over the returned subjects (activity rows carry no marks). One missing or non-numeric total makes the whole figure null.
+const totalMarks = subjects => {
+  const marks = subjects.map(s => toMark(ci(s, 'SubjectTotal')));
+  return marks.includes(null) ? null : Math.round(marks.reduce((a, b) => a + b, 0) * 100) / 100;
+};
+
 export default {
   examTypeId: 5,
   request(pin, q) {
@@ -37,7 +46,7 @@ export default {
     return { url: `${resultsBase()}/GetStudentWiseReport?${p}`, init: { method: 'GET', headers: { Accept: 'application/json' } } };
   },
   // null => no record (unknown PIN / nothing published). Throws => unexpected shape (502).
-  parse(raw, { pin }) {
+  parse(raw, { pin, examMonthYearId }) {
     if (Array.isArray(raw) && raw.length === 0) return null;
     const body = Array.isArray(raw) ? raw[0] : raw;
     if (!isObj(body)) throw new Error('unexpected top-level shape');
@@ -51,14 +60,16 @@ export default {
     if (b.pin && b.pin.toUpperCase() !== pin) throw new Error('record belongs to a different PIN');
 
     const sg = one(body, 'studentSGPACGPAInfo'), tot = one(body, 'studentSubjectTotal'), cum = one(body, 'CumulativeGradeInfo'), sup = one(body, 'C18suppleGradeInfo');
-    // Summary strip: SGPA / CGPA, Result (regular) and Supply Result (C18suppleGradeInfo), Session. Only what SBTET includes.
-    const session = [tot, sup, sg].map(o => o && ci(o, 'AcadamicYear')).find(present);
+    // SBTET often sends ExamMonthYear as null here: fall back to the label of the session that was requested. No other field is filled in.
+    const sessionLabel = examMonthYearById(examMonthYearId)?.label ?? null;
+    const info = b.details.map(d => (d.label === 'Examination Month & Year' && !present(d.value) ? { ...d, value: sessionLabel } : d));
+    // Summary strip: SGPA / CGPA, Total Marks (always listed, null when it cannot be computed), Result (regular) and Supply Result (C18suppleGradeInfo).
     const summary = [
       ...pair('SGPA', sg && ci(sg, 'SGPA')), ...pair('CGPA', sg && ci(sg, 'CGPA')),
+      { label: 'Total Marks', value: totalMarks(subjects) },
       ...pair('Result', tot && ci(tot, 'Result')), ...pair('Supply Result', sup && ci(sup, 'Result')),
-      ...pair('Session', session),
     ];
     const otherDetails = [...b.otherDetails, ...rest(sg, ['SGPA', 'CGPA', 'AcadamicYear']), ...rest(tot, ['Result', 'AcadamicYear', 'TotalSubjects']), ...rest(cum, []), ...rest(sup, ['Result', 'AcadamicYear'])];
-    return { studentName: b.studentName, info: b.details, otherDetails, columns, rows, summary };
+    return { studentName: b.studentName, info, otherDetails, columns, rows, summary };
   },
 };

@@ -59,7 +59,8 @@ export function normalizeConsolidated(d) {
 // ---- Printable marks card ----------------------------------------------------------------------------------------------------------------
 // Pure model for pages/student/MarksCard.jsx. It only rearranges what the Results API returned: a field SBTET did not send shows as a dash and nothing is
 // calculated or invented. `d` is a sheet from normalizeResultSheet (one examination) or a record from normalizeConsolidated (every semester).
-// [SBTET column key, marks card heading, alignment]. One examination always prints exactly these 12 columns, as on the official card; anything else SBTET
+// [SBTET column key, marks card heading, alignment]. A Semester card prints exactly these 12 columns, as on the official card; a Mid card leaves out the two
+// credit columns. Anything else SBTET
 // sent (Result, Semester, ...) is left off, and a column SBTET did not send prints as dashes.
 const CARD_COLUMNS = [
   ['Subject_Code', 'SUBJECT CODE', 'left'], ['SubjectName', 'SUBJECT NAME', 'left'], ['MaxCredits', 'COURSE CREDITS', 'center'],
@@ -74,6 +75,9 @@ const hasValue = v => v !== null && v !== undefined && String(v).trim() !== '';
 const lookup = (d, ...labels) => { const want = labels.map(l => l.toLowerCase()); const hit = [...(d.info || []), ...(d.otherDetails || [])].find(s => want.includes(s.label.toLowerCase()) && hasValue(s.value)); return hit ? hit.value : null; };
 const summaryValue = (d, label) => (d.summary || []).find(s => s.label === label)?.value ?? null;
 
+export const isMidExam = exam => exam === 'Mid-1' || exam === 'Mid-2';
+const CREDIT_COLUMNS = ['MaxCredits', 'CreditsGained'];
+
 export function buildMarksCard(d) {
   if (!d || !Array.isArray(d.columns) || !d.columns.length) return null;
   const consolidated = Array.isArray(d.semesters);
@@ -83,9 +87,9 @@ export function buildMarksCard(d) {
     : [['PIN', d.pin], ['NAME', name], ['BRANCH', branchCode(lookup(d, 'Branch Name', 'Branch'))], ['SEM', d.semester ?? lookup(d, 'Semester')], ['EXAM MONTH YEAR', lookup(d, 'Examination Month & Year')],
       ['EXAM', lookup(d, 'Examination') ?? d.exam], ['COLLEGE CODE', lookup(d, 'College Code')], ['COLLEGE NAME', lookup(d, 'College Name')]];
 
-  // One examination: the official 12 columns. Consolidated: SBTET's own columns.
+  // One examination: the official columns (no credit columns for Mid exams). Consolidated: SBTET's own columns.
   const own = d.columns.map(c => ({ key: c.key, label: String(c.label).toUpperCase(), align: c.align ?? 'left' }));
-  const columns = consolidated ? own : CARD_COLUMNS.map(([key, label, align]) => ({ key, label, align }));
+  const columns = consolidated ? own : CARD_COLUMNS.filter(([key]) => !(isMidExam(d.exam) && CREDIT_COLUMNS.includes(key))).map(([key, label, align]) => ({ key, label, align }));
   // Activity rows (e.g. Rubrics) have no subject code and are not listed on the official card.
   const coded = own.some(c => c.key === 'Subject_Code');
   const rows = consolidated ? null : d.rows.filter(r => !coded || hasValue(r.Subject_Code));

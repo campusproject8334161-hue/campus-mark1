@@ -3,7 +3,7 @@ import { AlertTriangle, Download, ExternalLink, RefreshCw, WifiOff } from 'lucid
 import { useStudent } from '../../context/StudentContext';
 import { useResults } from '../../hooks/useResults';
 import { parseStudentPIN } from '../../data/academic/studentClassification';
-import { EXAMS, EXAM_MONTH_YEARS, PASS_TYPES, SBTET_SCHEMES, cellText, cellTone, examByKey, schemeByKey, schemeKeyFor } from '../../data/academic/results';
+import { EXAMS, EXAM_MONTH_YEARS, PASS_TYPES, SBTET_SCHEMES, cellText, cellTone, examByKey, schemeByKey, schemeKeyFor, isMidExam } from '../../data/academic/results';
 import { ContextBar } from './Dashboard';
 import MarksCard, { printMarksCard } from './MarksCard';
 
@@ -41,6 +41,8 @@ function Problem({ error, label, semester, onRetry }) {
 }
 
 function Sheet({ d, label }) {
+  // A Mid sheet whose only extra detail is the college code has nothing worth a section (the marks card still prints the code).
+  const showOther = d.otherDetails.length > 0 && !(isMidExam(d.exam) && d.otherDetails.every(s => s.label === 'College Code'));
   return <div className="space-y-4">
     <div><h2 className="font-semibold text-navy">{[d.scheme, d.semester, label, d.examMonthYear].filter(Boolean).join(' · ')}</h2><p className="text-xs text-mute">PIN {d.pin} · Source: TS SBTET</p></div>
     {d.info.length > 0 && <dl className="card grid gap-x-6 gap-y-3 sm:grid-cols-2">{d.info.map(s => <div key={s.label}><dt className="text-xs text-mute">{s.label}</dt><dd className="font-medium text-navy">{cellText(s.value)}</dd></div>)}</dl>}
@@ -51,7 +53,7 @@ function Sheet({ d, label }) {
         <tbody>{d.rows.map((r, i) => <tr key={i} className="border-t">{d.columns.map(c => <td key={c.key} className={`p-3 ${ALIGN[c.align]} ${TONE[cellTone(r[c.key])] || ''}`}>{cellText(r[c.key])}</td>)}</tr>)}</tbody>
       </table>
     </div>
-    {d.otherDetails.length > 0 && <details className="card text-sm"><summary className="cursor-pointer font-medium text-navy">Other details from SBTET</summary>
+    {showOther && <details className="card text-sm"><summary className="cursor-pointer font-medium text-navy">Other details from SBTET</summary>
       <dl className="mt-3 grid gap-x-6 gap-y-2 sm:grid-cols-2">{d.otherDetails.map(s => <div key={s.label}><dt className="text-xs text-mute">{s.label}</dt><dd>{cellText(s.value)}</dd></div>)}</dl></details>}
   </div>;
 }

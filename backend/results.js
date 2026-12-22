@@ -80,7 +80,7 @@ export async function resolveResults(pin, q) {
   }
   if (status >= 400) { console.error(`[${pin}] exam ${examTypeId} upstream HTTP ${status}`); return out(502, 'UPSTREAM', `SBTET returned HTTP ${status}.`); }
   let sheet;
-  try { sheet = src.parse(parseUpstream(text), { pin, schemeId, semYearId, examTypeId }); }
+  try { sheet = src.parse(parseUpstream(text), { pin, schemeId, semYearId, examTypeId, examMonthYearId: my?.id ?? null }); }
   catch (e) { console.error(`[${pin}] exam ${examTypeId} unreadable upstream reply:`, e.message); return out(502, 'UPSTREAM', 'SBTET returned an unreadable response.'); }
   if (sheet === null || sheet === undefined || (Array.isArray(sheet?.rows) && sheet.rows.length === 0)) return out(404, 'NOT_FOUND', `No ${exam.label} record was found for this PIN under ${scheme.label}, ${sem.label}${my ? ` (${my.label})` : ''}.`);
   if (!validateSheet(sheet)) { console.error(`[${pin}] exam ${examTypeId} source produced an invalid sheet`); return out(502, 'UPSTREAM', 'The result data could not be read.'); }
