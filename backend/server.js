@@ -6,6 +6,7 @@
 //   GET /api/results/:pin/consolidated
 //        ->  { ok:true, data:{ pin, studentName, columns, summary, info, otherDetails, semesters:[{ semester, semId, summary, rows }] } }
 //        All semesters of one student from SBTET's GetConsolidatedResults. Takes only the PIN. 404 when SBTET has no record or answers with an HTML page.
+//   GET /api/notifications  ->  { ok:true, data:{ items, fetchedAt, stale } }  (SBTET circulars; SBTET_NOTIFICATIONS_URL overrides upstream)
 //   GET /health
 // Env: PORT (5000) HOST (127.0.0.1) CORS_ORIGIN (unset = no CORS headers) UPSTREAM_TIMEOUT_MS (15000)
 //      SBTET_SCHEME_C24 / SBTET_SCHEME_C26 (override the SchemeId, defaults 11 / 12)
@@ -14,6 +15,7 @@ import http from 'node:http';
 import { parseUpstream } from './util.js';
 import { resolveResults, parseResultQuery } from './results.js';
 import { resolveConsolidated } from './consolidated.js';
+import { resolveNotifications } from './notifications.js';
 import { parsePinStructure } from '../src/data/academic/pin.js'; // same PIN rules as the frontend
 
 const PORT = Number(process.env.PORT) || 5000;
@@ -81,6 +83,10 @@ export const server = http.createServer(async (req, res) => {
     if (req.method === 'OPTIONS') { send(res, 204, {}); return; }
     if (req.method !== 'GET') return fail(res, 405, 'METHOD', 'Only GET is supported.');
     if (url.pathname === '/health') return send(res, 200, { ok: true });
+    if (url.pathname === '/api/notifications') {
+      const r = await resolveNotifications();
+      return send(res, r.status, r.body);
+    }
     const cm = /^\/api\/results\/([^/]+)\/consolidated$/.exec(url.pathname);
     if (cm) {
       const cq = parsePinStructure(decodeURIComponent(cm[1]));
