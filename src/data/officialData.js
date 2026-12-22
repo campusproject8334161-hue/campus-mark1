@@ -103,5 +103,4 @@ export const officialPages = {
     ['Srujana Tech Fest 2020', 'College winners.', [['View', notice('6061.jpg')]]],
   ]],
   alumni: ['Alumni', [['Alumni groups', 'The institute is supported by its alumni groups.']]],
-  notifications: ['Notifications', notifications.map(n => [n.title, n.cat, [['Open', n.url]]])],
 };

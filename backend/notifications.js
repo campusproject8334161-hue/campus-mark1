@@ -2,7 +2,7 @@
 //   -> { ok:true, data:{ items:[{ id, title, url, date, category }], fetchedAt, stale } }
 import { parseUpstream } from './util.js';
 
-const DEFAULT_URL = 'https://www.sbtet.telangana.gov.in/api/api/AdminService/getCirculars';
+const DEFAULT_URL = 'https://www.sbtet.telangana.gov.in/api/api/AdminService/getCircularsActive';
 const CACHE_MS = 5 * 60_000;
 const MAX_ITEMS = 50;
 let cache = null;
@@ -16,13 +16,25 @@ const safeUrl = value => {
   } catch { return null; }
 };
 
+const isoDay = value => /^\d{4}-\d{2}-\d{2}/.exec(String(value ?? ''))?.[0] ?? null;
+
+// SBTET sometimes saves NotificationDate with day and month swapped. Correct it only when
+// swapping them gives exactly the upload date (timeStamp).
+const circularDate = c => {
+  const date = isoDay(c.NotificationDate);
+  const uploaded = isoDay(c.timeStamp);
+  if (!date || !uploaded) return date;
+  const [y, m, d] = date.split('-');
+  return `${y}-${d}-${m}` === uploaded ? uploaded : date;
+};
+
 export function normalizeCirculars(raw) {
   if (!Array.isArray(raw?.Table)) return null;
   return raw.Table
     .filter(c => c && Number(c.IsActive) === 1 && String(c.Title ?? '').trim())
     .map(c => ({
-      id: c.ID, title: String(c.Title).trim(), url: safeUrl(c.Url),
-      date: /^\d{4}-\d{2}-\d{2}/.exec(String(c.NotificationDate ?? ''))?.[0] ?? null,
+      id: c.ID, title: String(c.Title).trim(), url: safeUrl(c.Url) ?? safeUrl(c.ExamsSiteUrl),
+      date: circularDate(c),
       category: String(c.CircularType ?? '').trim() || null,
     }))
     .sort((a, b) => String(b.date ?? '').localeCompare(String(a.date ?? '')) || Number(b.id) - Number(a.id))
