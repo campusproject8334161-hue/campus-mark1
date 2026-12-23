@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';import { Link, NavLink, Outlet, useLocation } from 'react-router-dom';import { AnimatePresence, motion } from 'framer-motion';
-import { GraduationCap, Menu, X, Phone, Mail, MapPin, ChevronDown } from 'lucide-react';import { nav, navMore, quickLinks, college } from '../data/collegeData';import Toast from '../components/common/Toast';
+import { GraduationCap, Menu, X, Phone, Mail, MapPin, ChevronDown } from 'lucide-react';import { nav, navMore, quickLinks, college } from '../data/collegeData';import Toast from '../components/common/Toast';import CampusLocation from '../components/common/CampusLocation';
 const cls=({isActive})=>`rounded-lg px-2.5 py-2 text-sm font-medium transition ${isActive?'bg-navy text-white':'text-ink hover:bg-white'}`;
 // Dropdown items sit on a solid white card, so they use dark text and a grey hover (the shared `cls` hovers to white, which is invisible there).
 const dd=({isActive})=>`block whitespace-nowrap rounded-md px-4 py-2.5 text-sm font-medium transition ${isActive?'bg-navy text-white':'text-slate-700 hover:bg-slate-100 hover:text-slate-900'}`;
@@ -19,7 +19,7 @@ return <div className="min-h-screen">
 <button className="xl:hidden p-2" aria-label={open?'Close menu':'Open menu'} aria-expanded={open} onClick={()=>setOpen(!open)}>{open?<X/>:<Menu/>}</button></div>
 <AnimatePresence>{open&&<motion.nav initial={{height:0,opacity:0}} animate={{height:'auto',opacity:1}} exit={{height:0,opacity:0}} className="overflow-hidden bg-white xl:hidden" aria-label="Mobile"><div className="wrap grid gap-1 py-3 sm:grid-cols-2">{[...nav,...navMore].map(([l,p])=><NavLink key={p} to={p} end={p==='/'} className={cls}>{l}</NavLink>)}<Link to="/student/login" className="btn-primary mt-2 sm:col-span-2">Student Portal</Link></div></motion.nav>}</AnimatePresence></header>
 <main><motion.div key={loc.pathname} initial={{opacity:0,y:10}} animate={{opacity:1,y:0}} transition={{duration:.3}}><Outlet/></motion.div></main>
-<footer className="mt-20 bg-navy text-blue-100"><div className="wrap grid gap-8 py-12 sm:grid-cols-2 lg:grid-cols-4 text-sm">
+<footer className="mt-20 bg-navy text-blue-100">{loc.pathname==='/'&&<CampusLocation/>}<div className="wrap grid gap-8 py-12 sm:grid-cols-2 lg:grid-cols-4 text-sm">
 <div><h3 className="mb-3 font-semibold text-white">{college.name}</h3><p>Technical education, innovation and excellence.</p></div>
 <div><h3 className="mb-3 font-semibold text-white">Quick links</h3><ul className="space-y-1">{quickLinks.map(([l,p])=><li key={p}><Link className="hover:underline" to={p}>{l}</Link></li>)}</ul></div>
 <div><h3 className="mb-3 font-semibold text-white">Student corner</h3><ul className="space-y-1"><li><Link className="hover:underline" to="/student/login">Student login</Link></li><li><Link className="hover:underline" to="/admissions">Admissions</Link></li><li><Link className="hover:underline" to="/events">Events</Link></li></ul></div>

@@ -16,7 +16,7 @@ export function getStudentAcademicYear(year,date=new Date(),status='regular'){
 export const getStudentSemester=(n,date=new Date())=>n?(n-1)*2+(isOddTerm(date)?1:2):null;
 export const getStudentCurriculum=(reg,branch)=>CURRICULA[reg]?.[branch]||null;
 export const getStudentSubjects=p=>getStudentCurriculum(p.regulation,p.branchKey)?.semesters[p.semester]||[];
-export function getStudentAcademicInformation(raw,{date=new Date()}={}){
+export function getStudentAcademicInformation(raw,{date=new Date(),officialSemester=null}={}){
   const q=parseStudentPIN(raw);if(!q.ok)return q;
   if(q.collegeCode!==COLLEGE_CODE)return err('COLLEGE',`College code ${q.collegeCode} is not recognised.`);
   const branchKey=identifyStudentBranch(q.branchCode);
@@ -24,8 +24,11 @@ export function getStudentAcademicInformation(raw,{date=new Date()}={}){
   const regulation=identifyStudentRegulation(q.admissionYear);
   if(!regulation)return err('REGULATION',`No curriculum regulation is configured for the ${q.admissionYear} batch.`);
   if(!BRANCHES[branchKey].regulations.includes(regulation))return err('UNSUPPORTED',`${BRANCHES[branchKey].name} is not offered under ${regulation}.`);
-  const rec=demoStudents[q.pin]||{},{n,notice}=getStudentAcademicYear(q.admissionYear,date,rec.status||'regular');
-  const semester=getStudentSemester(n,date);
+  const rec=demoStudents[q.pin]||{},calendar=getStudentAcademicYear(q.admissionYear,date,rec.status||'regular');
+  // The official (SBTET) semester wins over the calendar estimate whenever it is a valid 1-6 value.
+  const synced=Number.isInteger(officialSemester)&&officialSemester>=1&&officialSemester<=6;
+  const n=synced?Math.ceil(officialSemester/2):calendar.n,notice=synced?null:calendar.notice;
+  const semester=synced?officialSemester:getStudentSemester(n,date);
   const profile={pin:q.pin,roll:q.roll,batch:q.admissionYear,collegeCode:q.collegeCode,branchKey,branchName:BRANCHES[branchKey].name,regulation,academicYear:n,yearLabel:n?YEAR_LABELS[n-1]:'Pending verification',semester,classified:!!n,notice:notice||null};
   const curriculum=getStudentCurriculum(regulation,branchKey);
   return {ok:true,profile,curriculum,subjects:getStudentSubjects(profile),curriculumAvailable:!!curriculum};}

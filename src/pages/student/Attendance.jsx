@@ -14,6 +14,13 @@ const CELL = {
   none: 'border-slate-100 bg-white text-slate-300',
 };
 const LABEL = { present: 'Present', absent: 'Absent' };
+// Other SBTET codes, matched on the raw status. They do not change the present / absent counts.
+const CODES = {
+  W: ['Weekend', 'border-slate-300 bg-slate-200 text-slate-600', 'text-slate-500'],
+  HP: ['Half day', 'border-amber-200 bg-amber-50 text-amber-700', 'text-amber-700'],
+  H: ['Holiday', 'border-blue-200 bg-blue-50 text-blue-700', 'text-blue-700'],
+  E: ['Error', 'border-purple-200 bg-purple-50 text-purple-700', 'text-purple-700'],
+};
 
 const ERRORS = {
   NETWORK: ['Can’t reach the attendance service', 'Check your connection, then tap Retry.'],
@@ -59,10 +66,10 @@ function MonthCalendar({ m }) {
     <div className="grid grid-cols-7 gap-1.5 text-center text-xs" role="grid" aria-label={`${m.name} ${m.year} attendance`}>
       {WEEK.map((w, i) => <div key={i} className="py-1 font-semibold text-mute" aria-hidden="true">{w}</div>)}
       {cells.map((d, i) => { if (d === null) return <div key={`b${i}`} />;
-        const r = byDay.get(d), kind = r ? r.kind : 'none', text = r ? (LABEL[r.kind] || `Status ${r.status || 'unknown'}`) : 'No record';
-        return <div key={d} role="gridcell" aria-label={`${d} ${m.name}: ${text}`} title={`${d} ${m.name}: ${text}`} className={`grid h-10 place-items-center rounded-lg border text-sm font-medium ${CELL[kind]}`}>{r && r.kind !== 'none' ? <span className="leading-none">{d}<span className="block text-[10px] font-bold leading-none">{r.status || '?'}</span></span> : d}</div>; })}
+        const r = byDay.get(d), kind = r ? r.kind : 'none', text = r ? (LABEL[r.kind] || CODES[r.status]?.[0] || `Status ${r.status || 'unknown'}`) : 'No record';
+        return <div key={d} role="gridcell" aria-label={`${d} ${m.name}: ${text}`} title={`${d} ${m.name}: ${text}`} className={`grid h-10 place-items-center rounded-lg border text-sm font-medium ${CODES[r?.status]?.[1] || CELL[kind]}`}>{r && r.kind !== 'none' ? <span className="leading-none">{d}<span className="block text-[10px] font-bold leading-none">{r.status || '?'}</span></span> : d}</div>; })}
     </div>
-    <div className="mt-3 flex flex-wrap gap-3 text-xs text-mute"><span><b className="text-ok">P</b> Present</span><span><b className="text-red-600">A</b> Absent</span><span>Light cells: no record</span></div>
+    <div className="mt-3 flex flex-wrap gap-3 text-xs text-mute"><span><b className="text-ok">P</b> Present</span><span><b className="text-red-600">A</b> Absent</span>{Object.entries(CODES).map(([c, [name, , tone]]) => <span key={c}><b className={tone}>{c}</b> {name}</span>)}<span>Light cells: no record</span></div>
   </div>;
 }
 

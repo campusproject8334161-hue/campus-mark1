@@ -1,0 +1,58 @@
+/* Visual effects layer. Imported after index.css. Remove the import in main.jsx to switch everything off. */
+
+/* 1. Aurora background */
+body::before{content:"";position:fixed;inset:-20%;z-index:-1;pointer-events:none;background:radial-gradient(40rem 30rem at 15% 20%,rgba(37,99,235,.16),transparent 65%),radial-gradient(36rem 28rem at 85% 30%,rgba(14,165,233,.14),transparent 65%),radial-gradient(34rem 28rem at 55% 90%,rgba(245,158,11,.11),transparent 65%);animation:aurora 18s ease-in-out infinite alternate}
+@keyframes aurora{to{transform:translate3d(4%,-3%,0) scale(1.08)}}
+
+/* 2. Liquid glass header and panels */
+.glass{background:linear-gradient(135deg,rgba(255,255,255,.78),rgba(255,255,255,.52));backdrop-filter:blur(18px) saturate(180%);-webkit-backdrop-filter:blur(18px) saturate(180%);box-shadow:inset 0 1px 0 rgba(255,255,255,.9),inset 0 -1px 0 rgba(255,255,255,.35),0 10px 34px rgba(18,59,102,.12)}
+
+/* 3. Glass cards with cursor spotlight, lift and glow */
+.card{position:relative;background:linear-gradient(145deg,rgba(255,255,255,.88),rgba(255,255,255,.62));backdrop-filter:blur(16px) saturate(160%);-webkit-backdrop-filter:blur(16px) saturate(160%);border-color:rgba(255,255,255,.9);box-shadow:inset 0 1px 0 #fff,0 6px 22px rgba(18,59,102,.08);transition:transform .35s cubic-bezier(.2,.8,.2,1),box-shadow .35s}
+.card:hover{transform:translateY(-6px);box-shadow:inset 0 1px 0 #fff,0 18px 44px rgba(37,99,235,.18)}
+.card::after{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;opacity:0;transition:opacity .3s;background:radial-gradient(260px circle at var(--mx,50%) var(--my,50%),rgba(37,99,235,.12),transparent 70%)}
+.card:hover::after{opacity:1}
+
+/* 4. Image zoom */
+.card img{transition:transform .6s cubic-bezier(.2,.8,.2,1)}
+.card:hover img{transform:scale(1.08)}
+
+/* 5 + 6. Button shine sweep and springy press */
+.btn,.btn-primary,.btn-ghost{position:relative;overflow:hidden;transition:transform .25s cubic-bezier(.34,1.56,.64,1),box-shadow .25s,background-color .25s}
+.btn:hover,.btn-primary:hover,.btn-ghost:hover{transform:translateY(-2px);box-shadow:0 10px 22px rgba(18,59,102,.22)}
+.btn:active,.btn-primary:active,.btn-ghost:active{transform:scale(.95)}
+.btn::after,.btn-primary::after,.btn-ghost::after{content:"";position:absolute;top:0;bottom:0;left:-75%;width:45%;transform:skewX(-20deg);background:linear-gradient(90deg,transparent,rgba(255,255,255,.55),transparent);transition:left .6s;pointer-events:none}
+.btn:hover::after,.btn-primary:hover::after,.btn-ghost:hover::after{left:130%}
+
+/* 7. Animated nav underline */
+header nav[aria-label="Main"]>a:not(.btn-primary){position:relative}
+header nav[aria-label="Main"]>a:not(.btn-primary)::after{content:"";position:absolute;left:10px;right:10px;bottom:2px;height:2px;border-radius:2px;background:#F59E0B;transform:scaleX(0);transition:transform .3s}
+header nav[aria-label="Main"]>a:not(.btn-primary):hover::after{transform:scaleX(1)}
+
+/* 8. Sidebar icons tilt on hover */
+aside nav a svg,aside nav button svg{transition:transform .3s cubic-bezier(.34,1.56,.64,1)}
+aside nav a:hover svg,aside nav button:hover svg{transform:scale(1.2) rotate(-8deg)}
+
+/* 9. Scroll reveal (only in browsers that support scroll timelines) */
+@supports (animation-timeline:view()){
+  main section.wrap>h2,main section.wrap>div>.card{animation:reveal linear both;animation-timeline:view();animation-range:entry 0% entry 60%}
+}
+@keyframes reveal{from{opacity:0;translate:0 36px}to{opacity:1;translate:0 0}}
+
+/* 10. Scroll progress bar */
+.scroll-progress{position:fixed;top:0;left:0;right:0;height:3px;z-index:60;transform-origin:left;background:linear-gradient(90deg,#2563EB,#06B6D4,#F59E0B)}
+
+/* 11. Floating back-to-top button */
+.to-top{position:fixed;right:1.25rem;bottom:5rem;z-index:45;display:grid;place-items:center;width:3rem;height:3rem;border-radius:999px;color:#123B66;transition:transform .25s}
+.to-top:hover{transform:translateY(-4px) scale(1.08)}
+
+/* 12. Pulsing location pin */
+.pin-pulse{position:relative;display:grid;place-items:center;width:4rem;height:4rem;border-radius:999px;background:#F59E0B;color:#123B66}
+.pin-pulse::before{content:"";position:absolute;inset:0;border-radius:inherit;border:2px solid #F59E0B;animation:pulse-ring 1.8s ease-out infinite}
+@keyframes pulse-ring{to{transform:scale(1.8);opacity:0}}
+
+/* 13. Liquid blob on the location card */
+.blob{position:absolute;width:14rem;height:14rem;background:linear-gradient(135deg,#2563EB,#06B6D4);opacity:.45;filter:blur(30px);animation:morph 9s ease-in-out infinite alternate;pointer-events:none}
+@keyframes morph{0%{border-radius:42% 58% 63% 37%/45% 45% 55% 55%}100%{border-radius:63% 37% 38% 62%/58% 63% 37% 42%;transform:translate(3rem,1rem) rotate(40deg)}}
+
+@media print{body::before,.scroll-progress,.to-top{display:none}}

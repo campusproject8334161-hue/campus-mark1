@@ -81,6 +81,11 @@ export const server = http.createServer(async (req, res) => {
   try {
     const url = new URL(req.url, 'http://x');
     if (req.method === 'OPTIONS') { send(res, 204, {}); return; }
+    // Admin routes load on demand, so the SBTET proxy still runs where node:sqlite is unavailable.
+    if (url.pathname.startsWith('/api/admin/') || url.pathname.startsWith('/api/uploads/') || url.pathname === '/api/site' || url.pathname === '/api/college-notices') {
+      const { handleAdmin } = await import('./admin-routes.js');
+      return await handleAdmin(req, res, url);
+    }
     if (req.method !== 'GET') return fail(res, 405, 'METHOD', 'Only GET is supported.');
     if (url.pathname === '/health') return send(res, 200, { ok: true });
     if (url.pathname === '/api/notifications') {
