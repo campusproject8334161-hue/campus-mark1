@@ -1,6 +1,6 @@
 // Admin API. Every route except login and the public notice list requires a valid session.
 import { createHash, randomBytes } from 'node:crypto';
-import { db, audit, hashPassword, checkPassword } from './admin-db.js';
+import { col, all, add, audit, hashPassword, checkPassword } from './admin-db.js';
 import { handleContent, saveAttachment, removeAttachment } from './admin-content.js';
 
 const IDLE_MS = 30 * 60_000, LOCK_MS = 15 * 60_000;
@@ -21,95 +21,97 @@ async function readJson(req, max) {
   return JSON.parse(text || '{}');
 }
 
-function session(req) {
+async function session(req) {
   const token = tokenOf(req); if (!token) return null;
-  const row = db.prepare('SELECT s.token, s.seen, a.* FROM sessions s JOIN admins a ON a.id=s.admin_id WHERE s.token=?').get(sha(token));
-  if (!row || Date.now() - row.seen > IDLE_MS) return null;
-  db.prepare('UPDATE sessions SET seen=? WHERE token=?').run(Date.now(), row.token);
-  return row;
+  const s = await col('sessions').findOne({ _id: sha(token) });
+  if (!s || Date.now() - s.seen > IDLE_MS) return null;
+  const a = await col('admins').findOne({ _id: s.admin_id });
+  if (!a) return null;
+  await col('sessions').updateOne({ _id: s._id }, { $set: { seen: Date.now() } });
+  return { ...a, token: s._id };
 }
 
 export async function handleAdmin(req, res, url) {
   const route = `${req.method} ${url.pathname}`;
-  if (route === 'GET /api/college-notices') return ok(res, db.prepare('SELECT id,title,body,created,file FROM notices WHERE archived=0 ORDER BY id DESC').all());
+  if (route === 'GET /api/college-notices') return ok(res, await all('notices', { archived: 0 }, { id: -1 }));
 
-  if (url.pathname === '/api/site' || url.pathname.startsWith('/api/uploads/') || url.pathname.startsWith('/api/admin/content/')) return handleContent(req, res, url, session(req));
+  if (url.pathname === '/api/site' || url.pathname.startsWith('/api/uploads/') || url.pathname.startsWith('/api/admin/content/')) return handleContent(req, res, url, await session(req));
 
   let body = {};
   if (req.method === 'POST') {
     // JSON only: blocks cross-site HTML form posts.
     if (!String(req.headers['content-type']).startsWith('application/json')) return fail(res, 415, 'JSON required.');
     // Only a signed-in notice save may carry an attachment.
-    const max = url.pathname === '/api/admin/notices' && session(req) ? 4_500_000 : 10_000;
+    const max = url.pathname === '/api/admin/notices' && await session(req) ? 4_500_000 : 10_000;
     try { body = await readJson(req, max); } catch { return fail(res, 400, 'Invalid request, or the file is over 3 MB.'); }
   }
 
   if (route === 'POST /api/admin/login') {
     const user = String(body.username || '').trim(), pass = String(body.password || '');
-    const a = db.prepare('SELECT * FROM admins WHERE username=?').get(user);
+    const a = await col('admins').findOne({ username: user });
     if (a && a.locked_until > Date.now()) return fail(res, 429, 'Too many attempts. Try again in 15 minutes.');
     if (!a || !checkPassword(pass, a)) {
       if (a) {
         const n = a.failures + 1;
-        db.prepare('UPDATE admins SET failures=?, locked_until=? WHERE id=?').run(n >= 5 ? 0 : n, n >= 5 ? Date.now() + LOCK_MS : 0, a.id);
-        audit(a.username, 'sign-in failed');
+        await col('admins').updateOne({ _id: a._id }, { $set: { failures: n >= 5 ? 0 : n, locked_until: n >= 5 ? Date.now() + LOCK_MS : 0 } });
+        await audit(a.username, 'sign-in failed');
       }
       return fail(res, 401, 'Wrong username or password.');
     }
     const token = randomBytes(32).toString('hex');
-    db.prepare('UPDATE admins SET failures=0, locked_until=0 WHERE id=?').run(a.id);
-    db.prepare('INSERT INTO sessions(token,admin_id,seen) VALUES(?,?,?)').run(sha(token), a.id, Date.now());
-    audit(a.username, 'signed in');
+    await col('admins').updateOne({ _id: a._id }, { $set: { failures: 0, locked_until: 0 } });
+    await col('sessions').insertOne({ _id: sha(token), admin_id: a._id, seen: Date.now() });
+    await audit(a.username, 'signed in');
     return ok(res, { username: a.username }, { 'Set-Cookie': cookie(token, 8 * 3600) });
   }
 
-  const me = session(req);
+  const me = await session(req);
   if (!me) return fail(res, 401, 'Please sign in.');
 
   if (route === 'GET /api/admin/data') return ok(res, {
     username: me.username,
-    notices: db.prepare('SELECT * FROM notices ORDER BY id DESC').all(),
-    audit: db.prepare('SELECT * FROM audit ORDER BY id DESC LIMIT 100').all(),
+    notices: await all('notices', {}, { id: -1 }),
+    audit: await all('audit', {}, { id: -1 }, 100),
   });
   if (route === 'POST /api/admin/logout') {
-    db.prepare('DELETE FROM sessions WHERE token=?').run(me.token);
-    audit(me.username, 'signed out');
+    await col('sessions').deleteOne({ _id: me.token });
+    await audit(me.username, 'signed out');
     return ok(res, {}, { 'Set-Cookie': cookie('', 0) });
   }
   if (route === 'POST /api/admin/password') {
     if (!checkPassword(String(body.current || ''), me)) return fail(res, 400, 'Current password is wrong.');
     if (String(body.next || '').length < 10) return fail(res, 400, 'Use at least 10 characters.');
     const { salt, hash } = hashPassword(String(body.next));
-    db.prepare('UPDATE admins SET salt=?, hash=? WHERE id=?').run(salt, hash, me.id);
-    db.prepare('DELETE FROM sessions WHERE admin_id=? AND token<>?').run(me.id, me.token);
-    audit(me.username, 'changed password');
+    await col('admins').updateOne({ _id: me._id }, { $set: { salt, hash } });
+    await col('sessions').deleteMany({ admin_id: me._id, _id: { $ne: me.token } });
+    await audit(me.username, 'changed password');
     return ok(res, {});
   }
   if (route === 'POST /api/admin/notices') {
     const title = String(body.title || '').trim().slice(0, 150), text = String(body.body || '').trim().slice(0, 2000);
     if (!title) return fail(res, 400, 'A title is required.');
-    const old = body.id ? db.prepare('SELECT title,body,file FROM notices WHERE id=?').get(Number(body.id)) : null;
+    const old = body.id ? await col('notices').findOne({ _id: Number(body.id) }, { projection: { _id: 0, title: 1, body: 1, file: 1 } }) : null;
     if (body.id && !old) return fail(res, 404, 'Notice not found.');
     let file = body.removeFile ? '' : old?.file || '';
     if (body.fileData) {
-      file = saveAttachment(body.fileData);
+      file = await saveAttachment(body.fileData);
       if (!file) return fail(res, 400, 'Attach a PDF, JPG, PNG or WebP up to 3 MB.');
     }
-    if (old && old.file !== file) removeAttachment(old.file);
+    if (old && old.file !== file) await removeAttachment(old.file);
     if (body.id) {
-      db.prepare('UPDATE notices SET title=?, body=?, file=? WHERE id=?').run(title, text, file, Number(body.id));
-      audit(me.username, 'edited notice', JSON.stringify({ old, new: { title, body: text, file } }));
+      await col('notices').updateOne({ _id: Number(body.id) }, { $set: { title, body: text, file } });
+      await audit(me.username, 'edited notice', JSON.stringify({ old, new: { title, body: text, file } }));
     } else {
-      db.prepare('INSERT INTO notices(title,body,created,file) VALUES(?,?,?,?)').run(title, text, new Date().toISOString(), file);
-      audit(me.username, 'added notice', title);
+      await add('notices', { title, body: text, archived: 0, created: new Date().toISOString(), file });
+      await audit(me.username, 'added notice', title);
     }
     return ok(res, {});
   }
   if (route === 'POST /api/admin/notices/archive') {
-    const n = db.prepare('SELECT title FROM notices WHERE id=?').get(Number(body.id));
+    const n = await col('notices').findOne({ _id: Number(body.id) });
     if (!n) return fail(res, 404, 'Notice not found.');
-    db.prepare('UPDATE notices SET archived=? WHERE id=?').run(body.archived ? 1 : 0, Number(body.id));
-    audit(me.username, body.archived ? 'archived notice' : 'restored notice', n.title);
+    await col('notices').updateOne({ _id: n._id }, { $set: { archived: body.archived ? 1 : 0 } });
+    await audit(me.username, body.archived ? 'archived notice' : 'restored notice', n.title);
     return ok(res, {});
   }
   return fail(res, 404, 'Not found.');

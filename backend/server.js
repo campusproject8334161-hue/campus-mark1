@@ -12,6 +12,9 @@
 //      SBTET_SCHEME_C24 / SBTET_SCHEME_C26 (override the SchemeId, defaults 11 / 12)
 //      SBTET_ATTENDANCE_URL (override upstream) DEBUG=1 (enables ?raw=1 to see the untouched SBTET reply)
 import http from 'node:http';
+import { readFile } from 'node:fs/promises';
+import { join, extname, sep } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { parseUpstream } from './util.js';
 import { resolveResults, parseResultQuery } from './results.js';
 import { resolveConsolidated } from './consolidated.js';
@@ -24,6 +27,19 @@ const UPSTREAM = process.env.SBTET_ATTENDANCE_URL || 'https://www.sbtet.telangan
 const TIMEOUT = Number(process.env.UPSTREAM_TIMEOUT_MS) || 15000;
 const CACHE_MS = 60_000;
 const cache = new Map();
+
+// The built website (npm run build). Unknown paths get index.html so React Router links work on refresh.
+const DIST = fileURLToPath(new URL('../dist', import.meta.url));
+const MIME = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.svg': 'image/svg+xml', '.png': 'image/png', '.jpg': 'image/jpeg', '.webp': 'image/webp', '.ico': 'image/x-icon', '.woff2': 'font/woff2' };
+async function serveSite(pathname, res) {
+  let file = join(DIST, decodeURIComponent(pathname));
+  if (!file.startsWith(DIST + sep) || !extname(file)) file = join(DIST, 'index.html');
+  try {
+    const body = await readFile(file);
+    res.writeHead(200, { 'Content-Type': MIME[extname(file)] || 'application/octet-stream', 'X-Content-Type-Options': 'nosniff' });
+    res.end(body);
+  } catch { res.writeHead(404); res.end('Not found. Run npm run build first.'); }
+}
 
 const send = (res, status, body) => {
   const headers = { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' };
@@ -88,6 +104,7 @@ export const server = http.createServer(async (req, res) => {
     }
     if (req.method !== 'GET') return fail(res, 405, 'METHOD', 'Only GET is supported.');
     if (url.pathname === '/health') return send(res, 200, { ok: true });
+    if (url.pathname !== '/api' && !url.pathname.startsWith('/api/')) return await serveSite(url.pathname, res);
     if (url.pathname === '/api/notifications') {
       const r = await resolveNotifications();
       return send(res, r.status, r.body);

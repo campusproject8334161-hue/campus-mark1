@@ -1,1 +1,1 @@
-{"name":"cms-attendance-proxy","private":true,"version":"0.1.0","type":"module","scripts":{"start":"node --watch server.js","test":"node test.mjs"}}
+{"name":"cms-attendance-proxy","private":true,"version":"0.1.0","type":"module","engines":{"node":">=22.13"},"scripts":{"start":"node --env-file=.env --watch server.js","test":"node test.mjs","create-admin":"node --env-file=.env create-admin.js"},"dependencies":{"mongodb":"^6.10.0"}}
