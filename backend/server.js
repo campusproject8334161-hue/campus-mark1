@@ -102,6 +102,10 @@ export const server = http.createServer(async (req, res) => {
       const { handleAdmin } = await import('./admin-routes.js');
       return await handleAdmin(req, res, url);
     }
+    if (url.pathname === '/api/lost-found' || url.pathname === '/api/lost-found/close') {
+      const { handleLostFound } = await import('./lostfound.js');
+      return await handleLostFound(req, res, url, send, fail);
+    }
     if (req.method !== 'GET') return fail(res, 405, 'METHOD', 'Only GET is supported.');
     if (url.pathname === '/health') return send(res, 200, { ok: true });
     if (url.pathname !== '/api' && !url.pathname.startsWith('/api/')) return await serveSite(url.pathname, res);
